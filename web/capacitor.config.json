@@ -1,0 +1,18 @@
+{
+  "appId": "pk.taleem360.app",
+  "appName": "Taleem360",
+  "webDir": "dist",
+  "backgroundColor": "#0e2c80",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0e2c80"
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0e2c80"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "taleem360-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "icons": "node scripts/make-icons.mjs",
+    "cap:sync": "vite build && cap sync",
+    "native-assets": "capacitor-assets generate --ios --android --iconBackgroundColor '#0e2c80' --iconBackgroundColorDark '#06143d' --splashBackgroundColor '#0e2c80' --splashBackgroundColorDark '#06143d'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.1"
+  }
+}

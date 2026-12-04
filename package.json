@@ -1,0 +1,23 @@
+{
+  "name": "taleem360",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Taleem360 - School & College Management System for Pakistan (web, iOS, Android)",
+  "scripts": {
+    "setup": "npm install --prefix server && npm install --prefix web && npm run build && npm run seed",
+    "build": "npm run build --prefix web",
+    "seed": "npm run seed --prefix server",
+    "start": "npm start --prefix server",
+    "dev:server": "npm run dev --prefix server",
+    "dev:web": "npm run dev --prefix web",
+    "mobile:sync": "npm run cap:sync --prefix web",
+    "mobile:ios": "cd web && npx cap open ios",
+    "mobile:android": "cd web && npx cap open android",
+    "start:lan": "npm run start:lan --prefix server",
+    "reset-demo": "npm run reset-demo --prefix server",
+    "mobile:assets": "npm run native-assets --prefix web"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

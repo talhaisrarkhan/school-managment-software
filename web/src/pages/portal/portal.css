@@ -1,0 +1,80 @@
+/* Student & parent portal — page-specific pieces on top of the shared design system. */
+.portal-hero { display: flex; align-items: center; gap: 16px; position: relative; z-index: 1; }
+.portal-hero .avatar { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: inset 0 0 0 2px rgba(139, 209, 124, .55); }
+.portal-hero h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.portal-hero .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; font-size: 13px; color: var(--color-primary-200); }
+.child-switch { margin-bottom: 14px; }
+.child-switch .chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; }
+.child-switch .chip .avatar { width: 26px; height: 26px; font-size: 11px; }
+.child-switch .chip.active .avatar { background: rgba(255, 255, 255, .2); }
+
+.month-nav { display: flex; align-items: center; gap: 8px; }
+.month-nav strong { min-width: 150px; text-align: center; font-size: 15px; color: var(--color-primary-900); }
+
+.period { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.period:last-child { border-bottom: 0; }
+.period .slot { width: 46px; height: 46px; flex-shrink: 0; border-radius: 14px; background: var(--color-primary-50); color: var(--color-primary-800); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+.period.free .slot { background: var(--color-accent-100); color: var(--color-accent-800); }
+.period.now { background: var(--color-accent-50); }
+.period.now .slot { background: var(--color-accent-600); color: #fff; }
+
+.hw-day { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; margin: 18px 4px 8px; }
+.hw-day:first-child { margin-top: 0; }
+.hw-item { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; }
+.hw-item + .hw-item { border-top: 1px solid var(--border); }
+.icon-dot, .hw-item .dot { width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0; display: grid; place-items: center; background: var(--color-accent-100); color: var(--color-accent-700); }
+.icon-dot svg, .hw-item .dot svg { width: 18px; height: 18px; }
+
+.exam-row { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.exam-row:last-child { border-bottom: 0; }
+.date-chip { width: 52px; flex-shrink: 0; text-align: center; border-radius: 14px; background: var(--color-primary-50); padding: 6px 0; }
+.date-chip b { display: block; font-size: 18px; line-height: 1.1; color: var(--color-primary-800); }
+.date-chip span { font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
+.date-chip.next { background: var(--navy-gradient); }
+.date-chip.next b, .date-chip.next span { color: #fff; }
+
+.result-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; width: 100%; border: 0; border-bottom: 1px solid var(--border); background: none; font: inherit; text-align: left; cursor: pointer; color: inherit; }
+.result-row:last-child { border-bottom: 0; }
+.result-row:hover, .result-row[aria-pressed='true'] { background: var(--color-primary-50); }
+.score-ring { width: 52px; height: 52px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: var(--color-primary-900); }
+
+/* Bank challan: three copies side by side when printed (bank / school / parent). */
+.challan-copies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.challan-copies .copy { border: 1px dashed #9aa6bd; border-radius: 12px; padding: 12px; font-size: 11.5px; }
+.challan-copies .copy h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-primary-800); text-align: center; background: var(--color-primary-50); border-radius: 6px; padding: 3px 0; }
+.challan-copies .copy .head { display: flex; gap: 8px; align-items: center; border-bottom: 1.5px solid var(--color-primary-800); padding-bottom: 6px; margin-bottom: 6px; }
+.challan-copies .copy .head img { width: 30px; height: 30px; border-radius: 8px; }
+.challan-copies .copy .head b { display: block; font-size: 12px; line-height: 1.2; }
+.challan-copies .copy table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+.challan-copies .copy td, .challan-copies .copy th { border: 1px solid #c9d1df; padding: 3px 5px; text-align: left; }
+.challan-copies .copy td.num, .challan-copies .copy th.num { text-align: right; }
+.challan-copies .copy .consumer { font-family: ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+.challan-copies .copy .stamp { margin-top: 26px; display: flex; justify-content: space-between; gap: 10px; font-size: 10.5px; }
+.challan-copies .copy .stamp span { border-top: 1px solid #333; flex: 1; text-align: center; padding-top: 2px; }
+.paid-mark { display: inline-block; border: 2px solid var(--color-accent-600); color: var(--color-accent-700); font-weight: 800; letter-spacing: .1em; padding: 2px 10px; border-radius: 8px; transform: rotate(-6deg); }
+
+@media (max-width: 900px) {
+  .challan-copies { grid-template-columns: 1fr; }
+  .challan-copies .copy:not(:first-child) { display: none; }
+}
+@page challan { size: A4 landscape; margin: 8mm; }
+@media print {
+  .challan-print { page: challan; }
+  .challan-copies { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8mm; }
+  .challan-copies .copy { display: block !important; break-inside: avoid; }
+  .portal-screen-only { display: none !important; }
+}
+
+.fees-list { display: none; }
+.fees-list li { padding: 0; }
+.fee-row { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px 16px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.fee-row:hover { background: var(--surface-muted); }
+
+@media (max-width: 640px) {
+  .fees-list { display: block; }
+  .fees-table { display: none; }
+  .portal-hero { align-items: flex-start; }
+  .portal-hero h2 { font-size: 19px; }
+  .week-table { display: none; }
+  .month-nav strong { min-width: 120px; }
+}

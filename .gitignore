@@ -1,0 +1,17 @@
+node_modules/
+web/dist/
+server/data/*.db
+server/data/*.db-*
+server/data/backups/
+.DS_Store
+*.log
+web/ios/App/App/public
+web/android/app/src/main/assets/public
+web/android/.gradle
+web/android/build
+web/android/app/build
+web/ios/App/build
+server/data/.jwt-secret
+
+# local tooling
+.claude/
