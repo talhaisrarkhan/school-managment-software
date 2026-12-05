@@ -1,17 +1,32 @@
+# dependencies & builds
 node_modules/
-web/dist/
-server/data/*.db
-server/data/*.db-*
-server/data/backups/
+.next/
+dist/
+*.tsbuildinfo
+out/
+
+# runtime data: database, signing secret, backups (never commit)
+apps/api/data/
+legacy/server/data/*.db
+legacy/server/data/*.db-*
+legacy/server/data/backups/
+legacy/server/data/.jwt-secret
+
+# env files (the .example files are committed)
+.env
+.env.*
+!.env.example
+
+# native build outputs
+legacy/web/dist/
+legacy/web/ios/App/App/public
+legacy/web/android/app/src/main/assets/public
+legacy/web/android/.gradle
+legacy/web/android/build
+legacy/web/android/app/build
+legacy/web/ios/App/build
+
+# misc
 .DS_Store
 *.log
-web/ios/App/App/public
-web/android/app/src/main/assets/public
-web/android/.gradle
-web/android/build
-web/android/app/build
-web/ios/App/build
-server/data/.jwt-secret
-
-# local tooling
 .claude/
