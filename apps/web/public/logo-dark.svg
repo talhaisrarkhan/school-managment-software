@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-label="Taleem360 – School &amp; College Management System">
+  <svg x="20" y="22" width="256" height="256" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0A1F5C"/>
+      <stop offset="1" stop-color="#1A4ED0"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#34D399"/>
+      <stop offset="1" stop-color="#6EE7B7"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD36B"/>
+      <stop offset="1" stop-color="#F0A81C"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- 360° ring that opens into a crescent, with the star of the national flag in the gap -->
+  <path d="M421.4 195.8 A176 176 0 1 1 316.2 90.6" fill="none" stroke="url(#ring)" stroke-width="22" stroke-linecap="round"/>
+  <path d="M380 102 L387.05 122.29 L408.53 122.73 L391.41 135.71 L397.63 156.27 L380 144 L362.37 156.27 L368.59 135.71 L351.47 122.73 L372.95 122.29 Z" fill="url(#gold)"/>
+  <!-- open book -->
+  <path d="M158 286 L158 372 C194 362 232 364 256 382 C280 364 318 362 354 372 L354 286 Z" fill="#9DB8F5"/>
+  <path d="M256 292 C230 276 194 274 166 282 L166 362 C194 354 230 356 256 372 Z" fill="#FFFFFF"/>
+  <path d="M256 292 C282 276 318 274 346 282 L346 362 C318 354 282 356 256 372 Z" fill="#F1F5FF"/>
+  <g fill="none" stroke="#1A4ED0" stroke-opacity=".28" stroke-width="5" stroke-linecap="round">
+    <path d="M184 302 C206 298 226 300 242 308"/><path d="M184 320 C206 316 226 318 242 326"/><path d="M184 338 C206 334 226 336 242 344"/>
+    <path d="M328 302 C306 298 286 300 270 308"/><path d="M328 320 C306 316 286 318 270 326"/><path d="M328 338 C306 334 286 336 270 344"/>
+  </g>
+  <!-- graduation cap -->
+  <path d="M204 205 L204 240 C228 258 284 258 308 240 L308 205 L256 226 Z" fill="#D99A12"/>
+  <path d="M256 150 L350 188 L256 226 L162 188 Z" fill="url(#gold)"/>
+  <path d="M256 188 L334 206 L334 244" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="327" y="242" width="14" height="22" rx="5" fill="#FFFFFF"/>
+  <circle cx="256" cy="188" r="7" fill="#FFFFFF"/>
+</svg>
+  <g font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+    <text x="312" y="168" font-size="128" font-weight="800" letter-spacing="-3" fill="#FFFFFF">Taleem<tspan fill="#6EE7B7">360</tspan></text>
+    <text x="318" y="224" font-size="30" font-weight="600" letter-spacing="3.2" fill="#A7C1FF">SCHOOL &amp; COLLEGE MANAGEMENT</text>
+  </g>
+</svg>

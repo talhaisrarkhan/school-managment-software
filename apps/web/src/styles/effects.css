@@ -1,0 +1,66 @@
+/*
+ * Motion. Every keyframe the app uses lives here, so timings stay consistent.
+ * Easing follows the reference look: fast start, long soft settle (--ease-out / --ease-swift).
+ */
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+@keyframes sheet-up { from { opacity: 0.6; transform: translateY(100%); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(0.94); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes ping { 70%, 100% { box-shadow: 0 0 0 7px rgba(132, 204, 22, 0); } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
+@keyframes draw { from { stroke-dashoffset: var(--len, 1200); } }
+@keyframes row-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes float { 50% { transform: translateY(-8px); } }
+@keyframes drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-30px, 20px) scale(1.08); }
+  100% { transform: translate(20px, -16px) scale(0.96); }
+}
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(150, 230, 80, 0.35), 0 0 12px rgba(150, 230, 80, 0.18); }
+  50% { box-shadow: 0 0 0 1px rgba(150, 230, 80, 0.75), 0 0 26px rgba(150, 230, 80, 0.4); }
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* Screen entrance: the screen rises in, then direct children follow in a short stagger. */
+.screen { animation: rise 0.45s var(--ease-out) both; }
+.screen > * { animation: rise 0.5s var(--ease-out) both; }
+.screen > *:nth-child(2) { animation-delay: 0.04s; }
+.screen > *:nth-child(3) { animation-delay: 0.08s; }
+.screen > *:nth-child(4) { animation-delay: 0.12s; }
+.screen > *:nth-child(5) { animation-delay: 0.16s; }
+.screen > *:nth-child(n + 6) { animation-delay: 0.2s; }
+
+/* Reveal helpers usable anywhere. */
+.reveal { animation: rise 0.55s var(--ease-out) both; }
+.reveal-1 { animation-delay: 0.06s; }
+.reveal-2 { animation-delay: 0.12s; }
+.reveal-3 { animation-delay: 0.18s; }
+.reveal-4 { animation-delay: 0.24s; }
+
+.skeleton {
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--color-neutral-100) 25%, var(--color-neutral-50) 50%, var(--color-neutral-100) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* Route changes (React <ViewTransition> around each page). */
+::view-transition-old(.page-out) { animation: 160ms ease-in both page-out; }
+::view-transition-new(.page-in) { animation: 380ms var(--ease-out) 60ms both page-in; }
+@keyframes page-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

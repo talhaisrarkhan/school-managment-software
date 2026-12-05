@@ -1,0 +1,100 @@
+/*
+ * Taleem360 design tokens.
+ * Soft, light UI: near-white surfaces, indigo primary, lime accent, generous radii,
+ * diffuse shadows. Token names are stable; every screen styles itself through them.
+ */
+:root {
+  /* indigo (primary) */
+  --color-primary-950: #11134a;
+  --color-primary-900: #1c2178;
+  --color-primary-800: #2c34c0;
+  --color-primary-700: #353fd7;
+  --color-primary-600: #4049de;
+  --color-primary-500: #5a62e6;
+  --color-primary-400: #7c83f2;
+  --color-primary-300: #a9aefb;
+  --color-primary-200: #cdd1ff;
+  --color-primary-100: #e7e9ff;
+  --color-primary-50: #f3f4ff;
+
+  /* lime-green (accent, success) */
+  --lime: #c0ff58;
+  --lime-glow: #96e650;
+  --on-lime: #1a2e05;
+  --color-accent-800: #2f4a0e;
+  --color-accent-700: #3f6212;
+  --color-accent-600: #4d7c0f;
+  --color-accent-500: #84cc16;
+  --color-accent-400: #b5f04a;
+  --color-accent-200: #d9f99d;
+  --color-accent-100: #ecfccb;
+  --color-accent-50: #f7fee7;
+
+  --color-gold-600: #b45309;
+  --color-gold-500: #f59e0b;
+  --color-gold-100: #fef3c7;
+
+  --color-danger-700: #b42318;
+  --color-danger-600: #d92d20;
+  --color-danger-100: #fee4e2;
+  --color-danger-50: #fef3f2;
+  --color-warning-700: #b54708;
+  --color-warning-100: #fef0c7;
+  --color-info-700: #2c34c0;
+  --color-info-100: #e7e9ff;
+
+  /* neutrals (warm-free, slightly cool zinc) */
+  --color-neutral-900: #111118;
+  --color-neutral-800: #26262e;
+  --color-neutral-700: #3d3d47;
+  --color-neutral-600: #52525c;
+  --color-neutral-500: #6b6b76;
+  --color-neutral-400: #a1a1ab;
+  --color-neutral-300: #d6d6dc;
+  --color-neutral-200: #e8e8ec;
+  --color-neutral-100: #f1f1f3;
+  --color-neutral-50: #f9f9fa;
+
+  /* chart series (fixed order, colour-blind friendly) */
+  --series-1: #353fd7;
+  --series-2: #e8912d;
+  --series-3: #0f9f6e;
+
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-muted: var(--color-neutral-50);
+  --surface-sunken: var(--color-neutral-100);
+  --text: var(--color-neutral-900);
+  --text-soft: var(--color-neutral-700);
+  --text-muted: var(--color-neutral-500);
+  --border: #ececf0;
+  --border-strong: #dcdce2;
+  --focus: var(--color-primary-600);
+
+  --navy-gradient: linear-gradient(135deg, #3a44dd 0%, #2b32bd 55%, #1c2178 100%);
+  --green-gradient: linear-gradient(135deg, #f6ffe6 0%, #e6fbbf 100%);
+  --glow-gradient: linear-gradient(110deg, rgba(255, 255, 101, 0.3) -1.25%, rgba(53, 63, 215, 0.3) 99.32%);
+  --dots: radial-gradient(rgba(17, 17, 24, 0.13) 1px, transparent 1.2px);
+
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(17, 17, 24, 0.04), 0 8px 24px -14px rgba(17, 17, 24, 0.1);
+  --shadow: 0 4px 80px rgba(165, 165, 165, 0.15), inset 0 4px 9px rgba(255, 255, 255, 0.25), 0 1px 2px rgba(17, 17, 24, 0.04);
+  --shadow-hover: 0 18px 50px -18px rgba(53, 63, 215, 0.28), 0 2px 6px rgba(17, 17, 24, 0.05);
+  --shadow-lg: 0 30px 70px -24px rgba(17, 19, 74, 0.35);
+  --ring: 0 0 0 4px rgba(53, 63, 215, 0.14);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-swift: cubic-bezier(0.65, 0.72, 0, 1);
+
+  --font: var(--font-inter), 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: var(--font-outfit), var(--font);
+  --font-urdu: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Geeza Pro', 'Noto Naskh Arabic', serif;
+  --sidebar-w: 272px;
+  --topbar-h: 64px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}

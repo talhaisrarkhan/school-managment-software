@@ -1,0 +1,70 @@
+/* Academics screens: timetable grid, attendance sheets, marks grid, register, result card. */
+.ac-toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.ac-toolbar .field { margin: 0; min-width: 170px; flex: 0 1 240px; }
+.ac-toolbar .grow { flex: 1; }
+
+.ac-summary { display: flex; flex-wrap: wrap; gap: 8px; }
+.ac-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--surface-muted); border: 1px solid var(--border); font-size: 12.5px; font-weight: 600; color: var(--text-soft); }
+.ac-pill b { color: var(--color-primary-900); font-variant-numeric: tabular-nums; font-size: 14px; }
+
+/* timetable grid */
+.ac-tt th, .ac-tt td { vertical-align: top; }
+.ac-tt td { min-width: 128px; }
+.ac-tt .ac-period { white-space: nowrap; font-weight: 700; color: var(--color-primary-900); min-width: 96px; }
+.ac-tt .ac-period span { display: block; font-weight: 500; font-size: 11.5px; color: var(--text-muted); }
+.ac-slot { border-radius: 12px; padding: 8px 10px; background: var(--color-primary-50); border: 1px solid var(--color-primary-100); }
+.ac-slot b { display: block; font-size: 13px; color: var(--color-primary-900); }
+.ac-slot span { display: block; font-size: 11.5px; color: var(--text-soft); }
+.ac-slot.free { background: transparent; border: 1px dashed var(--border-strong); color: var(--text-muted); font-size: 12px; text-align: center; }
+.ac-tt th.ac-today { background: var(--color-accent-100); color: var(--color-accent-800); }
+.ac-tt td.ac-today .ac-slot:not(.free) { background: var(--color-accent-100); border-color: var(--color-accent-200); }
+.ac-tt td.ac-today .ac-slot b { color: var(--color-accent-800); }
+
+/* attendance sheet */
+.ac-att-row td { padding-top: 8px; padding-bottom: 8px; }
+.ac-remarks { height: 32px !important; min-width: 140px; border-radius: 10px; border: 1px solid var(--border-strong); padding: 0 10px; font: inherit; font-size: 12.5px; width: 100%; }
+.ac-dirty { font-size: 12px; font-weight: 650; color: var(--color-warning-700); }
+
+/* monthly register */
+.ac-register { font-size: 12px; }
+.ac-register th, .ac-register td { padding: 6px 6px !important; text-align: center; }
+.ac-register th:nth-child(2), .ac-register td:nth-child(2) { text-align: left; min-width: 150px; position: sticky; left: 0; background: var(--surface); z-index: 1; }
+.ac-register thead th:nth-child(2) { background: var(--surface-muted); z-index: 2; }
+.ac-mark { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; font-weight: 700; font-size: 11px; }
+.ac-mark.P { background: var(--color-accent-100); color: var(--color-accent-800); }
+.ac-mark.A { background: #fde7dc; color: #9a3412; }
+.ac-mark.L { background: var(--color-primary-100); color: var(--color-primary-800); }
+.ac-mark.Lt { background: var(--color-gold-100); color: #7a4a05; }
+
+/* marks grid */
+.ac-marks-input { width: 92px !important; height: 34px !important; text-align: right; font-variant-numeric: tabular-nums; }
+.ac-marks-input[aria-invalid='true'] { border-color: var(--color-danger-600) !important; background: var(--color-danger-50); }
+.ac-cell-sub { display: block; font-size: 11px; color: var(--text-muted); }
+
+/* tabulation */
+.ac-tab td, .ac-tab th { white-space: nowrap; }
+.ac-tab .ac-sub-col { text-align: center; }
+.ac-fail { color: var(--color-danger-700); font-weight: 700; }
+
+/* result card (DMC) */
+.ac-dmc .ac-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-bottom: 14px; }
+.ac-dmc .ac-info div { border: 1px solid #c9d1df; margin: -1px 0 0 -1px; padding: 6px 8px; display: flex; gap: 8px; }
+.ac-dmc .ac-info span { color: #555; min-width: 104px; }
+.ac-dmc .ac-result { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.ac-dmc .ac-result div { border: 1px solid #c9d1df; border-radius: 8px; padding: 8px 10px; text-align: center; }
+.ac-dmc .ac-result small { display: block; color: #555; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; }
+.ac-dmc .ac-result b { font-size: 16px; color: var(--color-primary-900); }
+.ac-dmc .ac-scale { margin-top: 12px; font-size: 10.5px; color: #555; }
+.ac-dmc .ac-foot { margin-top: 10px; font-size: 10.5px; color: #666; display: flex; justify-content: space-between; gap: 12px; }
+@media (max-width: 640px) {
+  .ac-dmc .ac-info { grid-template-columns: 1fr; }
+  .ac-dmc .ac-result { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .doc-page { padding: 16px; }
+}
+@media print {
+  .ac-register { font-size: 9.5px; }
+  .ac-register th, .ac-register td { padding: 3px 2px !important; }
+  .ac-mark { min-width: 16px; height: 16px; font-size: 9px; }
+  .ac-tt td { min-width: 0; }
+  .ac-slot { padding: 4px 6px; }
+}
