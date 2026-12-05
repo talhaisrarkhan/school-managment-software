@@ -1,6 +1,6 @@
 # Taleem360 — Demo logins
 
-Open **http://localhost:5050** after starting the server (see [README.md](README.md)).
+Open **http://localhost:3000** after starting both apps with `npm run start` (see [README.md](README.md)).
 On the sign-in page you can also tap a role under **Demo campus** to fill in its login.
 
 > These are demo passwords for the sample campus "Crescent Model School & College, Lahore".

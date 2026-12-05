@@ -34,23 +34,44 @@ Complete management software for Pakistani schools and colleges, from Playgroup 
   - iOS: Xcode 16 or newer on a Mac.
   - Android: Android Studio with JDK 21.
 
+## Architecture
+
+Taleem360 is two apps that run side by side:
+
+| App | Stack | Port | Role |
+|---|---|---|---|
+| `apps/api` | NestJS 12 · TypeScript · Node `node:sqlite` | 5050 | REST API under `/api`: auth, permissions, all business rules, database |
+| `apps/web` | Next.js 16 App Router · React 19 | 3000 | Web portal. `/api/*` is proxied to the API, so the browser talks to one origin |
+
+How the API is organised (`apps/api/src`):
+
+- `config/`: typed configuration (`registerAs('app')`). It reads `.env`, and the JWT secret is auto-generated in `data/.jwt-secret`.
+- `common/`: guards (JWT → roles), decorators (`@Public`, `@Roles`, `@CurrentUser`), a global exception filter (`{error, details}`), zod validation and utilities.
+- `database/`: `DatabaseService` wrapping `node:sqlite`, with transactions, settings, audit and backup.
+- `modules/`: one Nest module per area (auth, students, attendance, exams, fees, payroll, library, communication, portal, dashboard, reports, admin, plus generic `resources` CRUD).
+
+Security defaults:
+- helmet headers and a CORS allowlist;
+- a global rate limit of 300/min (10/min on login), with a 10-minute lock after repeated failed sign-ins;
+- a 2 MB body limit, bcrypt passwords and HS256 tokens;
+- role checks on every route.
+
+How the web app is organised (`apps/web/src`):
+
+- `app/`: routes. `app/(portal)/**/page.jsx` holds the signed-in screens, and `app/login` is the sign-in page.
+- `components/`: the app shell (sidebar, topbar, Ctrl/Cmd+K quick search), `Screen` (role check plus page transition), and the UI kit, tables, forms, charts and print templates.
+- `features/`: the screens by area (academics, finance, people, comm, portal).
+- `lib/`: the API client, auth context, menu and route→role table.
+- `styles/`: design tokens, base, layout, components, login, effects (motion) and print.
+
 ## Run it on this computer
 
 ```bash
-cd "/Volumes/New Volume/School Management Software"
+npm run setup      # first time: install both apps, build them, load the demo campus
+npm start          # runs the API (5050) and the web portal (3000)
 ```
 
-```bash
-npm run setup
-```
-
-`npm run setup` installs the dependencies, builds the web app and loads the demo campus. You only need to run it the first time; it stops if demo data already exists.
-
-```bash
-npm start
-```
-
-Open **http://localhost:5050** and sign in with any login from [LOGINS.md](LOGINS.md).
+Open **http://localhost:3000** and sign in with any login from [LOGINS.md](LOGINS.md).
 
 ### Use it from phones and other computers on the school Wi-Fi
 
@@ -58,30 +79,26 @@ Open **http://localhost:5050** and sign in with any login from [LOGINS.md](LOGIN
 npm run start:lan
 ```
 
-The server prints a **Network** address such as `http://192.168.1.20:5050`. Open that address in any browser on the same Wi-Fi, or enter it in the mobile app (see below).
+The web portal is at `http://<this-computer-ip>:3000`, and the mobile apps use the API at `http://<this-computer-ip>:5050`.
 
 ### Developer mode (hot reload)
 
-Run each command in its own terminal:
-
 ```bash
-npm run dev:server
+npm run dev        # both apps with watch / fast refresh
 ```
 
-```bash
-npm run dev:web
-```
-
-Then open http://localhost:5173. Vite forwards `/api` to the server on port 5050.
+You can also run them separately with `npm run dev:api` and `npm run dev:web`.
 
 ## iOS and Android apps
 
-The native projects are in `web/ios` (Xcode, Swift Package Manager) and `web/android` (Android Studio). App id: `pk.taleem360.app`.
+> The Capacitor projects are still in `legacy/web` and build the previous Vite client. Run the commands below from `legacy/web` (`npx cap sync`, `npx cap open ios|android`). Point the apps at the new API (port 5050): its endpoints are compatible.
+
+The native projects are in `legacy/web/ios` (Xcode, Swift Package Manager) and `legacy/web/android` (Android Studio). App id: `pk.taleem360.app`.
 
 1. Build the web app and copy it into both native projects:
 
    ```bash
-   npm run mobile:sync
+   npm run cap:sync --prefix legacy/web
    ```
 
 2. Open the project for the platform you want.
@@ -89,7 +106,7 @@ The native projects are in `web/ios` (Xcode, Swift Package Manager) and `web/and
    **iOS:**
 
    ```bash
-   npm run mobile:ios
+   cd legacy/web && npx cap open ios
    ```
 
    In Xcode, choose your Team under *Signing & Capabilities*, pick a simulator or your iPhone, and press Run.
@@ -97,7 +114,7 @@ The native projects are in `web/ios` (Xcode, Swift Package Manager) and `web/and
    **Android:**
 
    ```bash
-   npm run mobile:android
+   cd legacy/web && npx cap open android
    ```
 
    In Android Studio, wait for Gradle sync, pick an emulator or a phone, and press Run.
@@ -111,21 +128,21 @@ The native projects are in `web/ios` (Xcode, Swift Package Manager) and `web/and
 
 Printing (challans, DMCs, payslips, certificates) works in the web portal: use the browser's Print dialog or *Save as PDF*. The mobile apps show a message instead, because iOS and Android web views have no print dialog.
 
-App icons and splash screens are already generated from `web/assets/`. To regenerate them after changing the logo:
+App icons and splash screens are already generated from `legacy/web/assets/`. To regenerate them after changing the logo:
 
 ```bash
-npm run mobile:assets
+npm run native-assets --prefix legacy/web
 ```
 
 > This computer has no Xcode or Android SDK installed, so the native projects were generated and configured here but not compiled. Compile them on a machine that has Xcode / Android Studio.
 >
-> For store releases, host the server on HTTPS and remove `NSAllowsArbitraryLoads` from `web/ios/App/App/Info.plist` and cleartext traffic from `web/android/app/src/main/res/xml/network_security_config.xml`.
+> For store releases, host the server on HTTPS and remove `NSAllowsArbitraryLoads` from `legacy/web/ios/App/App/Info.plist` and cleartext traffic from `legacy/web/android/app/src/main/res/xml/network_security_config.xml`.
 
 ## Data, backups and demo reset
 
-The database is a single file: `server/data/taleem360.db`.
+The database is a single file: `apps/api/data/taleem360.db`.
 
-To back it up, sign in as **admin**, open *Settings*, and choose **Download database backup**. Copies are also kept in `server/data/backups/`.
+To back it up, sign in as **admin**, open *Settings*, and choose **Download database backup**. Copies are also kept in `apps/api/data/backups/`.
 
 To wipe everything and reload the demo campus:
 
@@ -144,27 +161,27 @@ To start with your own school:
 
 ## Configuration (environment variables)
 
+API (`apps/api/.env`, see `.env.example`):
+
 | Variable | Default | Meaning |
 |---|---|---|
-| `PORT` | `5050` | API and web port |
-| `HOST` | `127.0.0.1` | Set to `0.0.0.0` to allow other devices (what `start:lan` does) |
+| `PORT` | `5050` | API port |
+| `HOST` | `127.0.0.1` | `0.0.0.0` allows other devices (what `start:lan` does) |
+| `CORS_ORIGINS` | `http://localhost:3000` | Browser origins allowed to call the API directly |
 | `TOKEN_TTL` | `12h` | How long a sign-in lasts |
-| `DATA_DIR` | `server/data` | Where the database, backups and secret key live |
+| `DATA_DIR` | `apps/api/data` | Database, backups and secret key |
+
+Web: `API_URL` (default `http://127.0.0.1:5050`) is where Next.js proxies `/api`.
 
 ## Project layout
 
 ```
-server/            Node 24 + Express 5 API (node:sqlite)
-  src/schema.sql   database tables
-  src/resources.js declarative modules → generic CRUD with permissions
-  src/routes/      admissions, attendance, exams, fees, payroll, library, portal, reports …
-  src/seed.js      demo campus (304 students, 62 staff, 6 months of activity)
-web/               React 19 + Vite app (web portal, PWA, Capacitor iOS/Android)
-  src/pages/       screens per area (academics, finance, people, comm, portal)
-  src/components/  design-system components, charts, print templates
-  ios/ android/    native app projects
-brand/             logo, app icon and PNG exports
-docs/              market survey and blueprint
+apps/api/       NestJS API (see Architecture)
+apps/web/       Next.js web portal
+scripts/run.mjs runs both apps together
+legacy/         previous Express + Vite version, including the Capacitor iOS/Android projects
+brand/          logo, app icon and PNG exports
+docs/           market survey and blueprint
 ```
 
 ## Security notes
@@ -175,4 +192,4 @@ docs/              market survey and blueprint
   - parents see their own children,
   - transport and hostel staff see their own students.
 - Every change is written to the audit log (admin → *Audit Log*).
-- Change all demo passwords and turn off demo mode before real use. Keep `server/data/.jwt-secret` private.
+- Change all demo passwords and turn off demo mode before real use. Keep `apps/api/data/.jwt-secret` private (it is git-ignored).

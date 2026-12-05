@@ -10,6 +10,7 @@
     "reset-demo": "npm run reset-demo --prefix apps/api",
     "dev": "node scripts/run.mjs dev",
     "start": "node scripts/run.mjs start",
+    "start:lan": "node scripts/run.mjs start --lan",
     "dev:api": "npm run dev --prefix apps/api",
     "dev:web": "npm run dev --prefix apps/web",
     "typecheck": "npm run typecheck --prefix apps/api"

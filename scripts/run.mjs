@@ -1,8 +1,10 @@
-// Runs the API and the web portal together: `node scripts/run.mjs dev|start`.
+// Runs the API and the web portal together: `node scripts/run.mjs dev|start [--lan]`.
+// --lan binds the API to every network interface so phones on the same Wi-Fi can reach it.
 // Output is prefixed per app; Ctrl+C (or either app exiting) stops both.
 import { spawn } from 'node:child_process';
 
 const mode = process.argv[2] === 'start' ? 'start' : 'dev';
+const lan = process.argv.includes('--lan');
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const apps = [['api', 'apps/api', '\x1b[35m'], ['web', 'apps/web', '\x1b[36m']];
 const children = [];
@@ -13,7 +15,7 @@ function stopAll(code = 0) {
 }
 
 for (const [name, dir, color] of apps) {
-  const child = spawn(npm, ['run', mode, '--prefix', dir], { stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' });
+  const child = spawn(npm, ['run', mode, '--prefix', dir], { stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32', env: { ...process.env, ...(lan && name === 'api' ? { HOST: '0.0.0.0' } : {}) } });
   const tag = `${color}[${name}]\x1b[0m `;
   const pipe = (stream, out) => stream.on('data', (buf) => out.write(buf.toString().replace(/^(?=.)/gm, tag)));
   pipe(child.stdout, process.stdout);
