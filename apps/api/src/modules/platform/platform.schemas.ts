@@ -93,8 +93,44 @@ export const createSchoolSchema = z.object({
 });
 export type CreateSchoolDto = z.infer<typeof createSchoolSchema>;
 
-export const updateSchoolSchema = createSchoolSchema.partial().extend({
-  rejection_reason: optStr(400).optional(),
+// Updates are partial: a field that is absent from the request stays unchanged. No defaults here,
+// or a one-field update (e.g. { status }) would overwrite every other column.
+const optText = (max: number) => z.string().trim().max(max).optional();
+export const updateSchoolSchema = z.object({
+  name: z.string().trim().min(2).max(150).optional(),
+  short_name: optText(30),
+  type: z.enum(SCHOOL_TYPES).optional(),
+  city: z.string().trim().min(2).max(80).optional(),
+  province: optText(60),
+  address: optText(250),
+  phone: optText(40),
+  email: z.string().trim().email('Enter a valid email address.').max(120).or(z.literal('')).optional(),
+  website: z
+    .string()
+    .trim()
+    .max(250)
+    .transform((v) => (!v || /^https?:\/\//i.test(v) ? v : `https://${v}`))
+    .refine((v) => !v || /^https?:\/\/[^\s]+$/i.test(v), { message: 'Enter a valid http:// or https:// website URL.' })
+    .optional(),
+  principal_name: optText(120),
+  tagline: optText(180),
+  description: optText(1000),
+  affiliation: optText(180),
+  emis_code: optText(60),
+  established: optText(10),
+  levels: optText(160),
+  fee_range: optText(80),
+  student_count: z.coerce.number().int().min(0).max(500000).optional(),
+  staff_count: z.coerce.number().int().min(0).max(50000).optional(),
+  logo_color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  status: z.enum(SCHOOL_STATUSES).optional(),
+  is_featured: z.boolean().optional(),
+  admin_name: optText(120),
+  admin_username: z.string().trim().toLowerCase().min(3).max(50).regex(/^[a-z0-9._-]+$/, 'Invalid username format.').or(z.literal('')).optional(),
+  admin_phone: optText(40),
+  admin_email: z.string().trim().email('Enter a valid admin email.').max(120).or(z.literal('')).optional(),
+  password: z.string().min(6, 'Password must be at least 6 characters.').max(200).or(z.literal('')).optional(),
+  rejection_reason: optText(400),
 });
 export type UpdateSchoolDto = z.infer<typeof updateSchoolSchema>;
 

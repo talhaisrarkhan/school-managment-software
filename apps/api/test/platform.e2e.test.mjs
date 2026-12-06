@@ -197,6 +197,25 @@ describe('superadmin authorization', () => {
   });
 });
 
+describe('editing a school', () => {
+  test('a one-field update leaves every other field unchanged', async () => {
+    const before = (await call('GET', '/api/superadmin/schools?q=Test School B', { token: tokens.root })).body.rows[0];
+    const r = await call('PUT', `/api/superadmin/schools/${before.id}`, { token: tokens.root, body: { is_featured: true } });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const after = r.body.school;
+    assert.equal(after.is_featured, 1);
+    for (const k of ['name', 'city', 'phone', 'email', 'website', 'admin_name', 'admin_username', 'admin_email', 'status']) {
+      assert.equal(after[k], before[k], `${k} must be preserved`);
+    }
+  });
+
+  test('invalid edits are rejected', async () => {
+    const s = (await call('GET', '/api/superadmin/schools?q=Test School B', { token: tokens.root })).body.rows[0];
+    assert.equal((await call('PUT', `/api/superadmin/schools/${s.id}`, { token: tokens.root, body: { status: 'Deleted' } })).status, 400);
+    assert.equal((await call('PUT', `/api/superadmin/schools/${s.id}`, { token: tokens.root, body: { logo_color: 'red' } })).status, 400);
+  });
+});
+
 describe('suspension and deletion', () => {
   test('suspending a school revokes its open sessions and hides it from the marketplace', async () => {
     const a = (await call('GET', '/api/superadmin/schools?q=Test School A', { token: tokens.root })).body.rows[0];
