@@ -416,7 +416,7 @@
   background: var(--surface-muted);
   border: 1px solid var(--border);
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 12px;
   font-size: 12.5px;
 }
@@ -650,4 +650,76 @@
   .sp-hero { flex-direction: column; align-items: flex-start; padding: 28px 22px; gap: 16px; }
   .sp-crest { width: 72px; height: 72px; font-size: 22px; border-radius: 20px; }
   .sp-facts { grid-template-columns: 1fr; }
+}
+
+/* ── school pictures (logos and campus photos hosted by the schools themselves) ── */
+.school-card-cover {
+  position: relative; display: block; height: 172px; margin: -22px -22px 0; overflow: hidden;
+  border-radius: 22px 22px 0 0;
+  background:
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--school) 80%, #fff 20%), transparent 60%),
+    linear-gradient(135deg, var(--school), color-mix(in srgb, var(--school) 55%, #0b1f24 45%));
+}
+.school-card-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.6s var(--ease-out); }
+.school-card:hover .school-card-cover img { transform: scale(1.05); }
+.school-card-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(6, 20, 24, 0.35)); pointer-events: none; }
+.school-card-cover + .school-card-head { margin-top: -26px; position: relative; }
+.school-card-cover + .school-card-head h3 { margin-top: 30px; }
+.school-card-cover + .school-card-head .school-crest { border: 3px solid var(--surface); }
+
+.school-crest.has-logo, .sp-crest.has-logo { background: #fff; padding: 5px; overflow: hidden; }
+.school-crest.has-logo img, .sp-crest.has-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.school-crest-lg { width: 62px; height: 62px; font-size: 20px; }
+
+.photo-credit {
+  position: absolute; right: 10px; bottom: 8px; z-index: 1; max-width: 70%;
+  font-size: 10.5px; font-weight: 500; letter-spacing: 0.01em; color: #fff;
+  padding: 2px 8px; border-radius: 999px; background: rgba(6, 20, 24, 0.55); backdrop-filter: blur(6px);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* landing page: campus photo strip under the search bar */
+.mkt-showcase { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.mkt-shot {
+  position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden; color: #fff; text-decoration: none;
+  background: linear-gradient(135deg, var(--school), color-mix(in srgb, var(--school) 50%, #0b1f24 50%));
+  box-shadow: var(--shadow-sm); animation: rise 0.6s var(--ease-out) both;
+  transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
+}
+.mkt-shot:nth-child(2) { animation-delay: 0.05s; } .mkt-shot:nth-child(3) { animation-delay: 0.1s; }
+.mkt-shot:nth-child(4) { animation-delay: 0.15s; } .mkt-shot:nth-child(5) { animation-delay: 0.2s; } .mkt-shot:nth-child(6) { animation-delay: 0.25s; }
+.mkt-shot img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.6s var(--ease-out); }
+.mkt-shot::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(6, 20, 24, 0.82)); }
+.mkt-shot:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+.mkt-shot:hover img { transform: scale(1.06); }
+.mkt-shot-text { position: absolute; left: 12px; right: 12px; bottom: 11px; z-index: 1; display: flex; flex-direction: column; gap: 2px; }
+.mkt-shot-text b { font-family: var(--font-display); font-size: 15px; letter-spacing: -0.01em; line-height: 1.15; }
+.mkt-shot-text small { font-size: 11.5px; color: rgba(255, 255, 255, 0.8); }
+
+/* profile hero with the campus photo behind it */
+.sp-hero.has-cover { min-height: 340px; align-items: flex-end; }
+.sp-hero-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.sp-hero.has-cover::before {
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--school) 82%, #061418 18%) 0%, color-mix(in srgb, var(--school) 45%, transparent) 55%, rgba(6, 20, 24, 0.15) 100%),
+    linear-gradient(0deg, rgba(6, 20, 24, 0.55), transparent 60%);
+  background-size: auto; mask-image: none;
+}
+.sp-hero.has-cover .sp-hero-glow { display: none; }
+.sp-hero .sp-crest.has-logo { border: 3px solid rgba(255, 255, 255, 0.85); }
+.sp-credit { right: 16px; bottom: 14px; }
+.sp-listed { background: rgba(255, 255, 255, 0.16); color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+
+.sp-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.sp-gallery-item { display: block; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: var(--surface-muted); }
+.sp-gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s var(--ease-out); }
+.sp-gallery-item:hover img { transform: scale(1.05); }
+
+@media (max-width: 1100px) { .mkt-showcase { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .mkt-showcase { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mkt-shot { aspect-ratio: 4 / 3; }
+  .sp-hero.has-cover { min-height: 300px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mkt-shot, .mkt-shot img, .school-card-cover img, .sp-gallery-item img { animation: none; transition: none; }
 }

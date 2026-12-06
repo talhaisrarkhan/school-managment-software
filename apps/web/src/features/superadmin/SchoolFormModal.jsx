@@ -37,6 +37,11 @@ export function SchoolFormModal({ school, onClose, onSaved }) {
     logo_color: school?.logo_color || '#0f5257',
     status: school?.status || 'Approved',
     is_featured: Boolean(school?.is_featured),
+    logo_url: school?.logo_url || '',
+    cover_image_url: school?.cover_image_url || '',
+    gallery: (school?.gallery || []).join('\n'),
+    source_url: school?.source_url || '',
+    is_claimed: school ? Boolean(school.is_claimed) : true,
     admin_name: school?.admin_name || '',
     admin_username: school?.admin_username || '',
     admin_phone: school?.admin_phone || '',
@@ -60,6 +65,8 @@ export function SchoolFormModal({ school, onClose, onSaved }) {
         student_count: Number(form.student_count || 0),
         staff_count: Number(form.staff_count || 0),
         is_featured: Boolean(form.is_featured),
+        is_claimed: Boolean(form.is_claimed),
+        gallery: form.gallery.split(/\s+/).map((u) => u.trim()).filter(Boolean),
       };
       if (isEdit && !payload.password) delete payload.password;
       const res = isEdit
@@ -183,6 +190,30 @@ export function SchoolFormModal({ school, onClose, onSaved }) {
             </div>
           </Field>
         </div>
+
+        <fieldset style={{ marginTop: 10 }}>
+          <legend>Marketplace Pictures &amp; Listing</legend>
+          <div className="form-grid">
+            <Field label="Cover Photo (https://)" error={errors.cover_image_url}>
+              <input value={form.cover_image_url} onChange={set('cover_image_url')} placeholder="https://school.edu.pk/campus.jpg" />
+            </Field>
+            <Field label="Logo (https://)" error={errors.logo_url}>
+              <input value={form.logo_url} onChange={set('logo_url')} placeholder="https://school.edu.pk/logo.png" />
+            </Field>
+            <Field label="Gallery Photos — one https:// address per line (max 12)" error={errors.gallery} className="full">
+              <textarea value={form.gallery} onChange={set('gallery')} rows={3} />
+            </Field>
+            <Field label="Information Source (https://)" error={errors.source_url}>
+              <input value={form.source_url} onChange={set('source_url')} placeholder="Official page the listing was made from" />
+            </Field>
+            <Field label="Listing">
+              <label className="check">
+                <input type="checkbox" checked={form.is_claimed} onChange={(e) => setForm((s) => ({ ...s, is_claimed: e.target.checked }))} />
+                Claimed by the institution (enables the Ilmora contact form)
+              </label>
+            </Field>
+          </div>
+        </fieldset>
 
         <fieldset style={{ marginTop: 10 }}>
           <legend>Campus Admin Login</legend>

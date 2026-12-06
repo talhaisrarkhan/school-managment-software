@@ -30,6 +30,9 @@ services:
         value: https://ilmora-schools.vercel.app
       - key: JWT_SECRET
         generateValue: true
+      # Marketplace directory listings imported at start (apps/api/src/modules/platform/directory/<name>.json).
+      - key: DIRECTORY_SEED
+        value: abbottabad
       # First superadmin, created at start only while none exists. Remove both after the first sign-in.
       - key: BOOTSTRAP_SUPERADMIN_USERNAME
         value: superadmin

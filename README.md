@@ -158,7 +158,7 @@ npm run native-assets --prefix legacy/web
 npm test     # API end-to-end tests
 ```
 
-The tests run against throwaway databases. There are three suites, 52 tests in all:
+The tests run against throwaway databases. There are five suites, 64 tests in all:
 
 - `platform`:
   - signup and approval;
@@ -178,6 +178,8 @@ The tests run against throwaway databases. There are three suites, 52 tests in a
   - malformed and oversized bodies;
   - security headers and CORS;
   - login lockout.
+- `directory`: Abbottabad listings are imported once, public and unclaimed (no logins, no inquiry form); picture addresses are validated; deleted listings stay deleted; claiming gives the school its login and inbox.
+- `cloud-backup`: the data archive round-trips, and unsafe or foreign archives are refused.
 
 ## Configuration (environment variables)
 
@@ -193,6 +195,7 @@ API (`apps/api/.env`, see `.env.example`):
 | `JWT_SECRET` | generated in `DATA_DIR/.jwt-secret` | Token signing key. Set it explicitly in hosted deployments |
 | `TRUST_PROXY` | `loopback` | Proxies whose `X-Forwarded-For` is trusted (used for rate limits). Use `2` behind Vercel → Railway |
 | `BLOB_READ_WRITE_TOKEN` / `CLOUD_BACKUP_PATH` / `CLOUD_BACKUP_INTERVAL_SECONDS` | off / `ilmora/data.bin` / `120` | Keeps a copy of `DATA_DIR` in a private Vercel Blob store and restores it on an empty disk (Render free plan) |
+| `DIRECTORY_SEED` | — | Directory files to import as unclaimed marketplace listings, e.g. `abbottabad` (see docs/features/marketplace-and-superadmin.md) |
 | `BOOTSTRAP_SUPERADMIN_USERNAME` / `_PASSWORD` / `_NAME` / `_EMAIL` | — | First superadmin, read by `npm run bootstrap`. Remove after first use |
 
 Web: `API_URL` (default `http://127.0.0.1:5050`) is where Next.js proxies `/api` and reads public school profiles for `/schools/[slug]`.

@@ -25,6 +25,11 @@ CREATE TABLE IF NOT EXISTS schools (
   student_count         INTEGER NOT NULL DEFAULT 0,
   staff_count           INTEGER NOT NULL DEFAULT 0,
   logo_color            TEXT DEFAULT '#0f5257',
+  logo_url              TEXT,
+  cover_image_url       TEXT,
+  gallery               TEXT,
+  source_url            TEXT,
+  is_claimed            INTEGER NOT NULL DEFAULT 1,
   status                TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Approved','Rejected','Suspended')),
   is_featured           INTEGER NOT NULL DEFAULT 0,
   admin_name            TEXT,
@@ -686,3 +691,11 @@ CREATE TABLE IF NOT EXISTS grading_scales (
   UNIQUE (school_id, scheme, grade)
 );
 CREATE INDEX IF NOT EXISTS idx_grading_school ON grading_scales(school_id, scheme);
+
+-- Marketplace directory imports (src/modules/platform/directory/*.json): one row per listing ever imported, so a
+-- listing the Superadmin edits or deletes is never imported again.
+CREATE TABLE IF NOT EXISTS directory_imports (
+  slug        TEXT PRIMARY KEY,
+  source_url  TEXT,
+  imported_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

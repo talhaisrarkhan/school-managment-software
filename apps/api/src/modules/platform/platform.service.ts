@@ -22,13 +22,14 @@ const PUBLIC_COLS = `
   CASE WHEN (SELECT COUNT(*) FROM staff sf WHERE sf.school_id = schools.id AND sf.status IN ('Active','On Leave')) > 0
        THEN (SELECT COUNT(*) FROM staff sf WHERE sf.school_id = schools.id AND sf.status IN ('Active','On Leave'))
        ELSE staff_count END AS staff_count,
-  logo_color, status, is_featured, created_at, updated_at
+  logo_color, logo_url, cover_image_url, gallery, source_url, is_claimed, status, is_featured, created_at, updated_at
 `;
 
 const ADMIN_COLS_LIST = [
   'id', 'slug', 'name', 'short_name', 'type', 'city', 'province', 'address', 'phone', 'email', 'website',
   'principal_name', 'tagline', 'description', 'affiliation', 'emis_code', 'established',
   'levels', 'fee_range', 'student_count', 'staff_count', 'logo_color', 'status', 'is_featured',
+  'logo_url', 'cover_image_url', 'gallery', 'source_url', 'is_claimed',
   'admin_name', 'admin_username', 'admin_phone', 'admin_email', 'rejection_reason',
   'approved_by', 'approved_at', 'created_at', 'updated_at',
 ] as const;
@@ -76,8 +77,25 @@ const UPDATABLE_FIELDS = [
   'name', 'short_name', 'type', 'city', 'province', 'address', 'phone', 'email', 'website',
   'principal_name', 'tagline', 'description', 'affiliation', 'emis_code', 'established',
   'levels', 'fee_range', 'student_count', 'staff_count', 'logo_color', 'status', 'is_featured',
+  'logo_url', 'cover_image_url', 'gallery', 'source_url', 'is_claimed',
   'admin_name', 'admin_phone', 'admin_email', 'rejection_reason',
 ] as const;
+
+/** Column value for a listing field from a validated request value. */
+function listingValue(key: string, value: unknown): unknown {
+  if (key === 'is_featured' || key === 'is_claimed') return value ? 1 : 0;
+  if (key === 'gallery') return Array.isArray(value) && value.length ? JSON.stringify(value) : null;
+  if (key === 'logo_url' || key === 'cover_image_url' || key === 'source_url') return value || null;
+  return value;
+}
+
+/** gallery is stored as a JSON array of https URLs. */
+export function withGallery<T extends Row | undefined>(row: T): T {
+  if (!row || !('gallery' in row)) return row;
+  let list: unknown = [];
+  try { list = row.gallery ? JSON.parse(String(row.gallery)) : []; } catch { list = []; }
+  return { ...row, gallery: Array.isArray(list) ? list.filter((u) => typeof u === 'string') : [] };
+}
 
 const slugify = (s: string) =>
   s
@@ -235,7 +253,7 @@ export class PlatformService implements OnModuleInit {
        FROM schools WHERE status = 'Approved'`,
     );
 
-    return { schools, cities, types, stats };
+    return { schools: schools.map(withGallery), cities, types, stats };
   }
 
   publicSchoolDetail(slugOrId: string) {
@@ -245,12 +263,14 @@ export class PlatformService implements OnModuleInit {
       isNum ? Number(slugOrId) : slugOrId,
     );
     if (!school) throw notFound('Institution not found.');
-    return school;
+    return withGallery(school);
   }
 
   contactSchool(schoolId: number, dto: ContactSchoolDto) {
-    const school = this.db.get<Row>("SELECT id, name, city FROM schools WHERE id = ? AND status = 'Approved'", schoolId);
+    const school = this.db.get<Row>("SELECT id, name, city, is_claimed FROM schools WHERE id = ? AND status = 'Approved'", schoolId);
     if (!school) throw notFound('Institution not found or not currently active on the marketplace.');
+    // A directory listing has nobody on Ilmora to read the message: visitors use the school's own phone or website.
+    if (!school.is_claimed) throw bad('This institution has not joined Ilmora yet. Please contact it directly by phone or through its official website.');
 
     const id = this.db.insert('school_inquiries', {
       school_id: school.id,
@@ -499,11 +519,11 @@ export class PlatformService implements OnModuleInit {
     );
 
     const cities = this.db.all<{ city: string }>('SELECT DISTINCT city FROM schools ORDER BY city').map((r) => r.city);
-    return { rows, cities };
+    return { rows: rows.map(withGallery), cities };
   }
 
   getSchool(id: number) {
-    const school = this.db.get<Row>(`SELECT ${ADMIN_COLS} FROM schools WHERE id = ?`, id);
+    const school = this.adminSchool(id);
     if (!school) throw notFound('Institution not found.');
     const inquiries = this.db.all<Row>(
       'SELECT * FROM school_inquiries WHERE school_id = ? ORDER BY id DESC LIMIT 50',
@@ -554,6 +574,11 @@ export class PlatformService implements OnModuleInit {
         student_count: dto.student_count ?? 0,
         staff_count: dto.staff_count ?? 0,
         logo_color: dto.logo_color || '#0f5257',
+        logo_url: listingValue('logo_url', dto.logo_url),
+        cover_image_url: listingValue('cover_image_url', dto.cover_image_url),
+        gallery: listingValue('gallery', dto.gallery),
+        source_url: listingValue('source_url', dto.source_url),
+        is_claimed: dto.is_claimed === false ? 0 : 1,
         status,
         is_featured: dto.is_featured ? 1 : 0,
         admin_name: dto.admin_name || null,
@@ -587,7 +612,7 @@ export class PlatformService implements OnModuleInit {
       return newId;
     });
 
-    return { school: this.db.get(`SELECT ${ADMIN_COLS} FROM schools WHERE id = ?`, id), credentials };
+    return { school: this.adminSchool(id), credentials };
   }
 
   updateSchool(superadmin: AuthUser, id: number, dto: UpdateSchoolDto) {
@@ -597,7 +622,7 @@ export class PlatformService implements OnModuleInit {
     const updates: Row = {};
     for (const key of UPDATABLE_FIELDS) {
       if (key in dto && (dto as Row)[key] !== undefined) {
-        updates[key] = key === 'is_featured' ? ((dto as Row)[key] ? 1 : 0) : (dto as Row)[key];
+        updates[key] = listingValue(key, (dto as Row)[key]);
       }
     }
 
@@ -630,13 +655,14 @@ export class PlatformService implements OnModuleInit {
       if (nextStatus === 'Approved') {
         this.initializeSchoolDefaults(id, updated);
         credentials = this.ensureSchoolAdminLogin(updated, dto.password || undefined);
-        } else if (nextStatus === 'Suspended' || nextStatus === 'Rejected') {
-        }
+        // a directory listing becomes the school's own once it has an admin login
+        if (credentials && !updated.is_claimed) this.db.run('UPDATE schools SET is_claimed = 1 WHERE id = ?', id);
+      }
 
       this.db.audit(superadmin, 'update', 'schools', id, { fields: Object.keys(updates) });
     });
 
-    return { school: this.db.get(`SELECT ${ADMIN_COLS} FROM schools WHERE id = ?`, id), credentials };
+    return { school: this.adminSchool(id), credentials };
   }
 
   approveSchool(superadmin: AuthUser, id: number) {
@@ -661,7 +687,7 @@ export class PlatformService implements OnModuleInit {
 
     return {
       ok: true,
-      school: this.db.get(`SELECT ${ADMIN_COLS} FROM schools WHERE id = ?`, id),
+      school: this.adminSchool(id),
       credentials,
     };
   }
@@ -681,7 +707,7 @@ export class PlatformService implements OnModuleInit {
       this.db.audit(superadmin, 'reject', 'schools', id, { name: school.name, reason });
     });
 
-    return { ok: true, school: this.db.get(`SELECT ${ADMIN_COLS} FROM schools WHERE id = ?`, id) };
+    return { ok: true, school: this.adminSchool(id) };
   }
 
   deleteSchool(superadmin: AuthUser, id: number) {
@@ -754,6 +780,10 @@ export class PlatformService implements OnModuleInit {
   }
 
   // ──────────── Helpers ────────────
+
+  private adminSchool(id: number) {
+    return withGallery(this.db.get<Row>(`SELECT ${ADMIN_COLS} FROM schools WHERE id = ?`, id));
+  }
 
   private ensureSchoolAdminLogin(school: Row, explicitPassword?: string): { username: string; password: string } | null {
     if (!school.admin_username) return null;

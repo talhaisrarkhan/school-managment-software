@@ -6,6 +6,7 @@
 - `/schools/<name-city>`: a shareable profile with:
   - about, programs, fee range, board, established year, students and staff;
   - buttons to open the official website, call, chat on WhatsApp or email;
+  - campus photos and the school's logo;
   - an inquiry form. Inquiries go straight to that school's *School Inquiries* screen.
 
 ## For schools and academies
@@ -37,3 +38,13 @@
 - **Audit Log:** who did what on the platform.
 
 A superadmin does not see a school's students, fees or other records, only counts.
+
+## Directory listings (schools not on Ilmora yet)
+
+The marketplace can list institutions before they join, from public facts on their official websites: name, address, phone, email, levels, history and the addresses of pictures on their site. The files are in `apps/api/src/modules/platform/directory/` (now: `abbottabad.json`, 7 institutions, collected 2026-12-06).
+
+- **Loading:** `DIRECTORY_SEED=abbottabad` imports the file when the API starts. Each listing is imported once (`directory_imports`), so later edits and deletions by the superadmin stay.
+- **What visitors see:** the profile with a "Listed from official website" badge and a photo credit. There is no Ilmora inquiry form; visitors call or open the school's website instead.
+- **Pictures:** shown from the school's own server (not copied), `https://` only. If a picture stops loading, the card falls back to the school's colour and initials.
+- **Claiming:** when a school asks, the superadmin opens it in *Schools & Approvals* and sets an admin username and password. The listing becomes the school's: it can sign in, edit its profile and receive inquiries.
+- **Corrections and removal:** edit or delete the listing in *Schools & Approvals*. Respond promptly to any school that asks to be corrected or removed, and ask permission before featuring a school's photos in promotion.

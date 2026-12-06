@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { get, post } from '../lib/api.js';
-import { initials, num } from '../lib/format.js';
+import { num } from '../lib/format.js';
 import { Badge, Empty, ErrorBox, Field, Loading, Modal, useUi } from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
 import MarketNav from './marketplace/MarketNav.jsx';
+import { SchoolCrest, SchoolPhoto, hostOf, schoolColor } from './marketplace/SchoolMedia.jsx';
 
 const TYPES = ['All', 'School', 'Academy', 'College', 'School & College', 'Coaching Center'];
 
@@ -109,16 +110,18 @@ function SchoolDetailModal({ school, onClose, onContact }) {
               <Icon name="external" /> Visit official site
             </a>
           )}
-          <button type="button" className="btn btn-primary" onClick={() => { onClose(); onContact(school); }}>
-            <Icon name="send" /> Contact institution
-          </button>
+          {school.is_claimed ? (
+            <button type="button" className="btn btn-primary" onClick={() => { onClose(); onContact(school); }}>
+              <Icon name="send" /> Contact institution
+            </button>
+          ) : (
+            <Link href={`/schools/${school.slug}`} className="btn btn-primary"><Icon name="arrowright" /> Full profile</Link>
+          )}
         </>
       )}
     >
       <div className="row" style={{ gap: 16, marginBottom: 18 }}>
-        <div className="school-crest" style={{ background: school.logo_color || '#0f5257', width: 62, height: 62, fontSize: 20 }}>
-          {school.short_name || initials(school.name)}
-        </div>
+        <SchoolCrest school={school} className="school-crest school-crest-lg" />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="row" style={{ gap: 8 }}>
             <Badge tone="primary">{school.type}</Badge>
@@ -150,12 +153,15 @@ function SchoolDetailModal({ school, onClose, onContact }) {
 
 function SchoolCard({ school, onInspect, onContact }) {
   const site = safeHref(school.website);
+  const tel = school.phone ? `tel:${school.phone.replace(/[^\d+]/g, '')}` : null;
   return (
     <article className="school-card">
+      <Link href={`/schools/${school.slug}`} className="school-card-cover" style={{ '--school': schoolColor(school) }} tabIndex={-1} aria-hidden="true">
+        <SchoolPhoto src={school.cover_image_url} alt="" />
+        {!school.is_claimed && school.cover_image_url && <span className="photo-credit">Photo: {hostOf(school.source_url || school.website)}</span>}
+      </Link>
       <div className="school-card-head">
-        <div className="school-crest" style={{ background: school.logo_color || '#0f5257' }}>
-          {school.short_name || initials(school.name)}
-        </div>
+        <SchoolCrest school={school} />
         <div style={{ minWidth: 0, flex: 1 }}>
           <h3><Link href={`/schools/${school.slug}`} className="school-link">{school.name}</Link></h3>
           <div className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3 }}>
@@ -171,9 +177,10 @@ function SchoolCard({ school, onInspect, onContact }) {
         <Badge tone="primary">{school.type}</Badge>
         {school.is_featured ? <Badge tone="success">Featured</Badge> : null}
         {school.established && <Badge tone="neutral">Est. {school.established}</Badge>}
+        {!school.is_claimed && <Badge tone="neutral">Listed from official site</Badge>}
       </div>
 
-      <p className="school-desc">{school.tagline || school.description || school.affiliation || 'Verified educational institution on Ilmora.'}</p>
+      <p className="school-desc">{school.tagline || school.description || school.affiliation || 'Educational institution on Ilmora.'}</p>
 
       <div className="school-facts">
         <div>
@@ -185,8 +192,8 @@ function SchoolCard({ school, onInspect, onContact }) {
           <strong title={school.fee_range || ''}>{school.fee_range || 'On inquiry'}</strong>
         </div>
         <div>
-          <span className="k">Students</span>
-          <strong>{num(school.student_count)}</strong>
+          <span className="k">{school.student_count ? 'Students' : 'Phone'}</span>
+          <strong>{school.student_count ? num(school.student_count) : (school.phone || 'See website')}</strong>
         </div>
         <div>
           <span className="k">Affiliation</span>
@@ -204,9 +211,15 @@ function SchoolCard({ school, onInspect, onContact }) {
             <Icon name="eye" /> Profile
           </button>
         )}
-        <button type="button" className="btn btn-primary btn-sm" onClick={() => onContact(school)}>
-          <Icon name="send" /> Contact
-        </button>
+        {school.is_claimed ? (
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => onContact(school)}>
+            <Icon name="send" /> Contact
+          </button>
+        ) : tel ? (
+          <a href={tel} className="btn btn-primary btn-sm"><Icon name="phone" /> Call</a>
+        ) : (
+          <Link href={`/schools/${school.slug}`} className="btn btn-primary btn-sm"><Icon name="eye" /> Profile</Link>
+        )}
         <Link href={`/schools/${school.slug}`} className="btn btn-ghost btn-sm btn-icon" title="Full profile" aria-label={`View profile for ${school.name}`}>
           <Icon name="arrowright" />
         </Link>
@@ -267,6 +280,7 @@ export default function Marketplace() {
 
   const stats = data?.stats || {};
   const cities = data?.cities || [];
+  const showcase = (data?.schools || []).filter((s) => s.cover_image_url).slice(0, 6);
 
   return (
     <div className="mkt-page">
@@ -279,13 +293,13 @@ export default function Marketplace() {
               <div className="mkt-pill"><i /> Dual-Nature Education Marketplace &amp; Management OS</div>
               <h1>Discover trusted <strong>schools &amp; academies</strong> by city.</h1>
               <p className="lead">
-                Explore verified institutions across Pakistan city-wise, visit their official websites, or contact admissions teams directly from Ilmora — while schools run their entire campus inside one unified OS.
+                Explore schools and academies across Pakistan city-wise, see their campuses, visit their official websites, or contact admissions teams directly — while schools run their entire campus inside one unified OS.
               </p>
             </div>
             <div className="mkt-kpis">
               <div className="mkt-kpi">
                 <div className="num-val">{num(stats.totalInstitutions ?? 0)}</div>
-                <div className="lbl">Verified institutions</div>
+                <div className="lbl">Institutions listed</div>
               </div>
               <div className="mkt-kpi">
                 <div className="num-val">{num(stats.totalCities ?? 0)}</div>
@@ -335,6 +349,20 @@ export default function Marketplace() {
             )}
           </div>
         </div>
+
+        {showcase.length > 0 && (
+          <div className="mkt-showcase" aria-label="Institutions on Ilmora">
+            {showcase.map((s) => (
+              <Link key={s.id} href={`/schools/${s.slug}`} className="mkt-shot" style={{ '--school': schoolColor(s) }}>
+                <SchoolPhoto src={s.cover_image_url} alt={`${s.name} campus`} />
+                <span className="mkt-shot-text">
+                  <b>{s.short_name || s.name}</b>
+                  <small>{s.city}{s.established ? ` · since ${s.established}` : ''}</small>
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       <main className="mkt-main" id="directory">
@@ -364,7 +392,7 @@ export default function Marketplace() {
         </div>
 
         {error && <div style={{ marginBottom: 18 }}><ErrorBox error={error} /></div>}
-        {loading ? <Loading label="Loading verified schools & academies…" /> : !filtered.length ? (
+        {loading ? <Loading label="Loading schools & academies…" /> : !filtered.length ? (
           <div className="card">
             <Empty icon="building" title="No matching institutions found">
               Try clearing your search or choosing another city.

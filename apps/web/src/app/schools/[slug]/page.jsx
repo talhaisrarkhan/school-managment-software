@@ -8,7 +8,8 @@ export async function generateMetadata({ params }) {
   if (!school) return { title: 'Institution not found' };
   const title = `${school.name}, ${school.city}`;
   const description = school.tagline || school.description?.slice(0, 160) || `${school.type} in ${school.city} on the Ilmora marketplace.`;
-  return { title, description, openGraph: { title, description, type: 'website' } };
+  const image = /^https:\/\//.test(school.cover_image_url || '') ? [{ url: school.cover_image_url }] : undefined;
+  return { title, description, openGraph: { title, description, type: 'website', images: image } };
 }
 
 /** Public, shareable profile of one approved school or academy. */

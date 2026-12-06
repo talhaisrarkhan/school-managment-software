@@ -19,6 +19,17 @@ function norm(v: unknown): SQLInputValue {
  * Single SQLite connection (Node's built-in driver: no native build, no DB server).
  * Every query uses bound parameters; identifiers only ever come from server-side definitions.
  */
+/** Columns added to existing tables after their first release (server-defined identifiers only). */
+const ADDED_COLUMNS = {
+  schools: {
+    logo_url: 'TEXT',
+    cover_image_url: 'TEXT',
+    gallery: 'TEXT',
+    source_url: 'TEXT',
+    is_claimed: 'INTEGER NOT NULL DEFAULT 1',
+  },
+};
+
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
   private readonly logger = new Logger(DatabaseService.name);
@@ -42,6 +53,15 @@ export class DatabaseService implements OnModuleDestroy {
   /** Create missing tables and indexes. Safe to run on every start. */
   migrate() {
     this.connection.exec(fs.readFileSync(path.join(import.meta.dirname, 'schema.sql'), 'utf8'));
+    this.addMissingColumns('schools', ADDED_COLUMNS.schools);
+  }
+
+  /** CREATE TABLE IF NOT EXISTS leaves older tables as they were: add columns introduced since. */
+  private addMissingColumns(table: string, columns: Record<string, string>) {
+    const have = new Set(this.all<{ name: string }>(`PRAGMA table_info(${table})`).map((c) => c.name));
+    for (const [name, type] of Object.entries(columns)) {
+      if (!have.has(name)) this.connection.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`);
+    }
   }
 
   /** Drop every table and recreate the schema (clean reset). */

@@ -20,6 +20,20 @@ const websiteField = z
 
 const optStr = (max = 200) => z.string().trim().max(max).optional().default('');
 
+/** Pictures and source pages are shown on public pages: https only, no characters that could break out of an attribute. */
+const httpsUrl = z.string().trim().max(500).regex(/^https:\/\/[^\s"'<>`\\]+$/, 'Use a full https:// address.');
+const optHttpsUrl = httpsUrl.or(z.literal(''));
+const gallery = z.array(httpsUrl).max(12, 'Up to 12 pictures.');
+
+/** Listing fields set by the Superadmin (and by directory imports); schools cannot set them at sign-up. */
+export const listingFields = {
+  logo_url: optHttpsUrl.optional(),
+  cover_image_url: optHttpsUrl.optional(),
+  gallery: gallery.optional(),
+  source_url: optHttpsUrl.optional(),
+  is_claimed: z.boolean().optional(),
+};
+
 export const registerSchoolSchema = z.object({
   name: z.string({ error: 'Institution name is required.' }).trim().min(2, 'Institution name must be at least 2 characters.').max(150),
   short_name: optStr(30),
@@ -78,6 +92,7 @@ export const createSchoolSchema = z.object({
   logo_color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).optional().default('#0f5257'),
   status: z.enum(SCHOOL_STATUSES).optional().default('Approved'),
   is_featured: z.coerce.boolean().optional().default(false),
+  ...listingFields,
   admin_name: optStr(120),
   admin_username: z
     .string()
@@ -125,6 +140,7 @@ export const updateSchoolSchema = z.object({
   logo_color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   status: z.enum(SCHOOL_STATUSES).optional(),
   is_featured: z.boolean().optional(),
+  ...listingFields,
   admin_name: optText(120),
   admin_username: z.string().trim().toLowerCase().min(3).max(50).regex(/^[a-z0-9._-]+$/, 'Invalid username format.').or(z.literal('')).optional(),
   admin_phone: optText(40),
@@ -152,3 +168,28 @@ export const updateInquiryStatusSchema = z.object({
   status: z.enum(INQUIRY_STATUSES),
 });
 export type UpdateInquiryStatusDto = z.infer<typeof updateInquiryStatusSchema>;
+
+/** One institution in a directory file (src/modules/platform/directory/*.json): public facts from its official site. */
+export const directoryListingSchema = z.object({
+  slug: z.string().regex(/^[a-z0-9-]{3,120}$/),
+  name: z.string().trim().min(2).max(150),
+  short_name: optStr(30),
+  type: z.enum(SCHOOL_TYPES),
+  city: z.string().trim().min(2).max(80),
+  province: optStr(60),
+  address: optStr(250),
+  phone: optStr(40),
+  email: z.string().trim().email().max(120).or(z.literal('')).optional().default(''),
+  website: httpsUrl,
+  tagline: optStr(180),
+  description: optStr(1000),
+  affiliation: optStr(180),
+  established: optStr(10),
+  levels: optStr(160),
+  logo_color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().default('#0f5257'),
+  logo_url: optHttpsUrl.optional().default(''),
+  cover_image_url: optHttpsUrl.optional().default(''),
+  gallery: gallery.optional().default([]),
+  source_url: httpsUrl,
+});
+export type DirectoryListing = z.infer<typeof directoryListingSchema>;
