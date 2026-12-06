@@ -150,17 +150,18 @@ expenses, income, certificates, users (→ staff | student | parent), audit_log
 - **Mobile.** The native apps are the same web build inside Capacitor:
   - On the phone, the API server address is a setting (`npm run start:lan` prints it).
   - The defaults are `10.0.2.2:5050` on the Android emulator and `localhost:5050` on the iOS simulator.
-- **Design system (Crimson Noir).** One set of `--cn-*` CSS tokens in `styles/tokens.css`. The older token names map onto them, so every screen follows:
-  - A dark-first look: near-black `#050303` background, crimson `#EA2845` accent with deep-crimson glows, and teal `#3FB9A5` for data.
+- **Design system (Crimson Noir layout, grass-green palette).** One set of `--cn-*` CSS tokens in `styles/tokens.css`. The older token names map onto them, so every screen follows:
+  - A dark-first look: near-black `#050303` background, a grass-green brand accent (`#4FC34A`, deep `#13521F` glows), and teal `#3FB9A5` for status.
+  - Red (`--cn-danger`, `#EA2845`) is reserved for errors, deletes and absences, so it never reads as the brand colour.
   - Type: Manrope for headings and UI (display weight 500, tight tracking) and Geist Mono for body copy, metadata and `{ EYEBROWS }`.
-  - Shapes: 20px radius on cards, buttons and nav; 32px rounded panels with film grain for heroes. CTAs are white blocks next to a ghost link.
+  - Shapes: 20px radius on cards, buttons and nav; 32px rounded green-glow panels with film grain for heroes. CTAs are white blocks next to a ghost link.
   - Motion (`lib/cn-motion.js`, `styles/effects.css`):
     - blur-in reveals and staggered screen entrances;
     - scroll-lit headline words;
     - typing eyebrows;
     - a cursor spotlight on cards.
     All of it is turned off under `prefers-reduced-motion`.
-  - Charts use crimson, grey and teal series with one axis, fixed series order, a legend and a table view.
+  - Charts use green, grey and amber series with one axis, fixed series order, a legend and a table view.
   - Printed documents (challans, result cards, slips) keep light ink-on-paper tokens scoped to `.doc`.
 
 ## 7. Non-functional

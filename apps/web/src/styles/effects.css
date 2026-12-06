@@ -23,8 +23,8 @@
   100% { transform: translate(20px, -16px) scale(0.96); }
 }
 @keyframes glow-pulse {
-  0%, 100% { box-shadow: 0 0 0 3px rgba(234, 40, 69, 0.12); }
-  50% { box-shadow: 0 0 0 4px rgba(234, 40, 69, 0.22); }
+  0%, 100% { box-shadow: 0 0 0 3px rgba(79, 195, 74, 0.12); }
+  50% { box-shadow: 0 0 0 4px rgba(79, 195, 74, 0.22); }
 }
 @keyframes shimmer { to { background-position: -200% 0; } }
 

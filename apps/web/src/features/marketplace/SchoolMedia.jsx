@@ -17,7 +17,7 @@ export function hostOf(url) {
 }
 
 export function schoolColor(school) {
-  return /^#[0-9a-f]{6}$/i.test(school.logo_color || '') ? school.logo_color : '#780f20';
+  return /^#[0-9a-f]{6}$/i.test(school.logo_color || '') ? school.logo_color : '#1d6b2a';
 }
 
 /** A picture hosted by the school. Renders nothing if the address is unsafe or the picture fails to load. */

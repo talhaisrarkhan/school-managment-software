@@ -2,16 +2,16 @@
   <svg x="16" y="16" width="208" height="208" viewBox="0 0 512 512">
   <defs>
     <radialGradient id="ilmora-bg" cx="0.3" cy="0.2" r="1">
-      <stop offset="0" stop-color="#ea2845"/>
-      <stop offset="0.55" stop-color="#780f20"/>
-      <stop offset="1" stop-color="#1a0608"/>
+      <stop offset="0" stop-color="#4fc34a"/>
+      <stop offset="0.55" stop-color="#1d6b2a"/>
+      <stop offset="1" stop-color="#04170a"/>
     </radialGradient>
   </defs>
   <rect width="512" height="512" rx="120" fill="url(#ilmora-bg)"/>
   <path d="M404 202 A156 156 0 1 1 310 112" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="22" stroke-linecap="round"/>
   <path d="M372 96 L383 128 L415 139 L383 150 L372 182 L361 150 L329 139 L361 128 Z" fill="#ffffff"/>
   <path d="M150 286 C188 268 228 270 256 292 C284 270 324 268 362 286 L362 372 C324 356 284 358 256 378 C228 358 188 356 150 372 Z" fill="#ffffff"/>
-  <path d="M256 292 L256 378" stroke="#780f20" stroke-width="8" stroke-linecap="round" stroke-opacity="0.5"/>
+  <path d="M256 292 L256 378" stroke="#1d6b2a" stroke-width="8" stroke-linecap="round" stroke-opacity="0.5"/>
   <path d="M256 164 L322 194 L256 224 L190 194 Z" fill="#ffffff"/>
   <path d="M214 210 L214 240 C236 254 276 254 298 240 L298 210 L256 228 Z" fill="#ffffff" fill-opacity="0.75"/>
   </svg>

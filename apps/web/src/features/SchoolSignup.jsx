@@ -10,7 +10,7 @@ import MarketNav, { MarketFooter } from './marketplace/MarketNav.jsx';
 const TYPES = ['School', 'Academy', 'College', 'School & College', 'Coaching Center'];
 const PROVINCES = ['Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'Balochistan', 'Islamabad (ICT)', 'Gilgit-Baltistan', 'Azad Kashmir'];
 const CITIES = ['Lahore', 'Karachi', 'Islamabad', 'Rawalpindi', 'Faisalabad', 'Multan', 'Peshawar', 'Quetta', 'Gujranwala', 'Sialkot', 'Bahawalpur', 'Abbottabad', 'Hyderabad'];
-const COLORS = ['#ea2845', '#780f20', '#4e242a', '#3fb9a5', '#ffa657', '#262626', '#9b9a9a'];
+const COLORS = ['#4fc34a', '#1d6b2a', '#24402a', '#3fb9a5', '#ffa657', '#262626', '#9b9a9a'];
 
 export default function SchoolSignup() {
   const { toast } = useUi();
@@ -34,7 +34,7 @@ export default function SchoolSignup() {
     staff_count: '',
     tagline: '',
     description: '',
-    logo_color: '#780f20',
+    logo_color: '#1d6b2a',
     admin_name: '',
     admin_username: '',
     admin_phone: '',

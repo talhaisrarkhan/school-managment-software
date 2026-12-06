@@ -1,6 +1,6 @@
 /*
  * Ilmora design tokens — Crimson Noir.
- * Near-black warm surfaces, white type, one crimson accent (#EA2845), teal for data, Manrope + Geist Mono.
+ * Near-black warm surfaces, white type, one grass-green accent (#4FC34A, red kept for errors), teal for status, Manrope + Geist Mono.
  * The --cn-* tokens are the design system; the older semantic names below are mapped onto them so every
  * component (and inline style) follows one palette.
  */
@@ -26,15 +26,19 @@
   --cn-text-dim: #5a5a5a;
   --cn-text-ghost: #3a3a3a;
 
-  /* crimson */
-  --cn-red: #ea2845;
-  --cn-red-600: #c81e3a;
-  --cn-red-deep: #780f20;
-  --cn-red-light: #ff6b81;
-  --cn-wine-1: #4e242a;
-  --cn-wine-2: #44161e;
-  --cn-red-soft: rgba(234, 40, 69, 0.15);
-  --cn-red-border: rgba(234, 40, 69, 0.45);
+  /* brand: grass green (glows, active states, highlights) */
+  --cn-brand: #4fc34a;
+  --cn-brand-600: #2e9c36;
+  --cn-brand-deep: #13521f;
+  --cn-brand-light: #8be07c;
+  --cn-moss-1: #24402a;
+  --cn-moss-2: #18301e;
+  --cn-brand-soft: rgba(79, 195, 74, 0.15);
+  --cn-brand-border: rgba(79, 195, 74, 0.45);
+  /* danger stays red so errors never read as brand */
+  --cn-danger: #ea2845;
+  --cn-danger-light: #ff6b81;
+  --cn-danger-soft: rgba(234, 40, 69, 0.15);
   --cn-teal: #3fb9a5;
   --cn-amber: #ffa657;
 
@@ -48,12 +52,12 @@
 
   /* gradients */
   --cn-grad-hero:
-    radial-gradient(120% 90% at 0% 0%, #c81e3a 0%, rgba(120, 15, 32, 0.85) 30%, transparent 60%),
-    radial-gradient(90% 80% at 100% 100%, #8e1428 0%, rgba(120, 15, 32, 0.6) 35%, transparent 70%),
-    linear-gradient(90deg, #050303 0%, #780f20 50%, #050303 100%);
-  --cn-grad-band: linear-gradient(to right in oklab, #050303 0%, #780f20 50%, #050303 100%);
-  --cn-grad-wine: linear-gradient(135deg, #4e242a 0%, #44161e 100%);
-  --cn-grad-crimson-panel: radial-gradient(circle at 50% 40%, #e8889a 0%, #c2354e 30%, #8e1428 100%);
+    radial-gradient(120% 90% at 0% 0%, #2e9c36 0%, rgba(19, 82, 31, 0.85) 30%, transparent 60%),
+    radial-gradient(90% 80% at 100% 100%, #1d6b2a 0%, rgba(19, 82, 31, 0.6) 35%, transparent 70%),
+    linear-gradient(90deg, #050303 0%, #13521f 50%, #050303 100%);
+  --cn-grad-band: linear-gradient(to right in oklab, #050303 0%, #13521f 50%, #050303 100%);
+  --cn-grad-wine: linear-gradient(135deg, #24402a 0%, #18301e 100%);
+  --cn-grad-crimson-panel: radial-gradient(circle at 50% 40%, #a6e39a 0%, #3fa046 30%, #1d6b2a 100%);
   --cn-grad-steel-panel: radial-gradient(circle at 50% 30%, #9a9a9a 0%, #4a4a4a 45%, #1a1a1a 100%);
   --cn-grad-card: linear-gradient(#1b1a1a, #0e0e0e);
   --cn-grad-widget: linear-gradient(#161414, #100e0e);
@@ -97,23 +101,23 @@
   --cn-dur-reveal: 900ms;
 
   /* ---------- semantic names used across the app ---------- */
-  /* "primary" = crimson. 50–300 are translucent tints for dark backgrounds; 400+ solid; 700–950 readable on dark. */
-  --color-primary-950: #ffe3e8;
-  --color-primary-900: #ffc2cc;
-  --color-primary-800: #ff8fa0;
-  --color-primary-700: #ff6b81;
-  --color-primary-600: #ea2845;
-  --color-primary-500: #ea2845;
-  --color-primary-400: #f0566d;
-  --color-primary-300: rgba(234, 40, 69, 0.45);
-  --color-primary-200: rgba(234, 40, 69, 0.3);
-  --color-primary-100: rgba(234, 40, 69, 0.18);
-  --color-primary-50: rgba(234, 40, 69, 0.1);
+  /* "primary" = grass green. 50–300 are translucent tints for dark backgrounds; 400+ solid; 700–950 readable on dark. */
+  --color-primary-950: #e6f9e2;
+  --color-primary-900: #c9f0c1;
+  --color-primary-800: #a3e595;
+  --color-primary-700: #8be07c;
+  --color-primary-600: #4fc34a;
+  --color-primary-500: #4fc34a;
+  --color-primary-400: #6dd167;
+  --color-primary-300: rgba(79, 195, 74, 0.45);
+  --color-primary-200: rgba(79, 195, 74, 0.3);
+  --color-primary-100: rgba(79, 195, 74, 0.18);
+  --color-primary-50: rgba(79, 195, 74, 0.1);
 
   /* "accent / success" = teal */
-  --lime: #ea2845;
-  --lime-glow: #ea2845;
-  --on-lime: #ffffff;
+  --lime: #4fc34a;
+  --lime-glow: #4fc34a;
+  --on-lime: #04170a;
   --color-accent-800: #a6ece0;
   --color-accent-700: #6fd8c6;
   --color-accent-600: #3fb9a5;
@@ -133,8 +137,8 @@
   --color-danger-50: rgba(234, 40, 69, 0.12);
   --color-warning-700: #ffb877;
   --color-warning-100: rgba(255, 166, 87, 0.16);
-  --color-info-700: #ff8fa0;
-  --color-info-100: rgba(234, 40, 69, 0.12);
+  --color-info-700: #8be07c;
+  --color-info-100: rgba(79, 195, 74, 0.12);
 
   /* neutrals, dark to light */
   --color-neutral-900: #ffffff;
@@ -148,10 +152,10 @@
   --color-neutral-100: #1a1a1a;
   --color-neutral-50: #131212;
 
-  /* chart series: crimson, grey, teal */
-  --series-1: #ea2845;
+  /* chart series: green, grey, amber */
+  --series-1: #4fc34a;
   --series-2: #6f6e6e;
-  --series-3: #3fb9a5;
+  --series-3: #ffa657;
 
   --bg: var(--cn-bg);
   --surface: #121010;
@@ -162,11 +166,11 @@
   --text-muted: var(--cn-text-muted);
   --border: var(--cn-line-10);
   --border-strong: var(--cn-line-15);
-  --focus: var(--cn-red);
+  --focus: var(--cn-brand);
 
   --navy-gradient: var(--cn-grad-hero);
   --green-gradient: var(--cn-grad-wine);
-  --glow-gradient: radial-gradient(circle, rgba(200, 30, 58, 0.55), transparent 70%);
+  --glow-gradient: radial-gradient(circle, rgba(46, 156, 54, 0.55), transparent 70%);
   --dots: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1.2px);
 
   --radius-sm: 10px;
@@ -177,7 +181,7 @@
   --shadow: none;
   --shadow-hover: 0 20px 40px -24px rgba(0, 0, 0, 0.9);
   --shadow-lg: var(--cn-shadow-panel);
-  --ring: 0 0 0 3px var(--cn-red-soft);
+  --ring: 0 0 0 3px var(--cn-brand-soft);
 
   --ease-out: var(--cn-ease-out);
   --ease-spring: var(--cn-ease);

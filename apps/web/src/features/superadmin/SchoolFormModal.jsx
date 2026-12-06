@@ -9,7 +9,7 @@ import Icon from '../../components/Icon.jsx';
 export const SCHOOL_TYPES = ['School', 'Academy', 'College', 'School & College', 'Coaching Center'];
 export const SCHOOL_STATUSES = ['Approved', 'Pending', 'Suspended', 'Rejected'];
 export const PROVINCES = ['Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'Balochistan', 'Islamabad (ICT)', 'Gilgit-Baltistan', 'Azad Kashmir'];
-const COLORS = ['#ea2845', '#780f20', '#4e242a', '#3fb9a5', '#ffa657', '#262626', '#9b9a9a'];
+const COLORS = ['#4fc34a', '#1d6b2a', '#24402a', '#3fb9a5', '#ffa657', '#262626', '#9b9a9a'];
 
 export function SchoolFormModal({ school, onClose, onSaved }) {
   const isEdit = !!school;
@@ -34,7 +34,7 @@ export function SchoolFormModal({ school, onClose, onSaved }) {
     staff_count: school?.staff_count ?? 0,
     tagline: school?.tagline || '',
     description: school?.description || '',
-    logo_color: school?.logo_color || '#780f20',
+    logo_color: school?.logo_color || '#1d6b2a',
     status: school?.status || 'Approved',
     is_featured: Boolean(school?.is_featured),
     logo_url: school?.logo_url || '',
@@ -333,7 +333,7 @@ export function SchoolInspectModal({ detail, onClose, onApprove, onReject, onEdi
       )}
     >
       <div className="row" style={{ gap: 14, marginBottom: 16 }}>
-        <div className="school-crest" style={{ background: school.logo_color || '#780f20' }}>
+        <div className="school-crest" style={{ background: school.logo_color || '#1d6b2a' }}>
           {school.short_name || initials(school.name)}
         </div>
         <div style={{ flex: 1 }}>

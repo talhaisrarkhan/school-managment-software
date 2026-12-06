@@ -10,7 +10,7 @@
 .sidebar-brand:hover { color: inherit; opacity: 0.85; }
 .sidebar-brand img { width: 34px; height: 34px; border-radius: 10px; }
 .brand-name { font-weight: 700; font-size: 17px; letter-spacing: -0.02em; color: var(--text); line-height: 1.1; }
-.brand-name span { color: var(--cn-red); }
+.brand-name span { color: var(--cn-brand); }
 .sidebar-brand .school {
   font-family: var(--cn-font-mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 300;
   color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; margin-top: 3px;
@@ -32,21 +32,21 @@
 .nav a svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--cn-text-muted); stroke-width: 1.5; transition: color var(--cn-dur-fast) var(--cn-ease); }
 .nav a:hover { background: var(--cn-line-05); color: #fff; }
 .nav a:hover svg { color: #fff; }
-.nav a.active { background: var(--cn-red-soft); border-color: rgba(234, 40, 69, 0.35); color: var(--cn-red); }
-.nav a.active svg { color: var(--cn-red); }
-.nav a.active::before { content: ''; position: absolute; left: -13px; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--cn-red); }
+.nav a.active { background: var(--cn-brand-soft); border-color: rgba(79, 195, 74, 0.35); color: var(--cn-brand); }
+.nav a.active svg { color: var(--cn-brand); }
+.nav a.active::before { content: ''; position: absolute; left: -13px; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--cn-brand); }
 .sidebar-foot { padding: 12px; border-top: 1px solid var(--cn-line-10); }
 .sidebar-card {
   position: relative; overflow: hidden; padding: 14px; border-radius: var(--cn-r-md); background: var(--cn-surface-4); border: 1px solid var(--cn-line-10);
   font-family: var(--cn-font-mono); font-weight: 300; font-size: 11.5px; line-height: 18px; color: var(--text-muted);
 }
 .sidebar-card b { display: block; color: var(--text); font-family: var(--cn-font-sans); font-weight: 600; font-size: 13px; margin-bottom: 2px; }
-.sidebar-card::after { content: ''; position: absolute; right: -40px; top: -40px; width: 110px; height: 110px; border-radius: 50%; background: var(--cn-red-deep); filter: blur(36px); opacity: 0.7; pointer-events: none; }
+.sidebar-card::after { content: ''; position: absolute; right: -40px; top: -40px; width: 110px; height: 110px; border-radius: 50%; background: var(--cn-brand-deep); filter: blur(36px); opacity: 0.7; pointer-events: none; }
 .sidebar-card kbd { font: 400 10px var(--cn-font-mono); background: var(--cn-surface-7); border: 1px solid var(--cn-line-15); border-radius: 5px; padding: 1px 5px; color: var(--text); }
 
 .main {
   flex: 1; min-width: 0; margin-left: var(--sidebar-w); display: flex; flex-direction: column;
-  background: radial-gradient(110% 55% at 25% 0%, rgba(120, 15, 32, 0.32), transparent 60%), #0c0a0a;
+  background: radial-gradient(110% 55% at 25% 0%, rgba(19, 82, 31, 0.32), transparent 60%), #0c0a0a;
   min-height: 100vh;
 }
 .topbar {
@@ -83,7 +83,7 @@
 .user-btn .who span { font-family: var(--cn-font-mono); font-size: 10.5px; font-weight: 300; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 .avatar {
   width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 12.5px; color: #fff; flex-shrink: 0;
-  background: linear-gradient(135deg, #c2354e, #780f20); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  background: linear-gradient(135deg, #3fa046, #1d6b2a); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .avatar.lg { width: 56px; height: 56px; font-size: 20px; }
 .avatar.xl { width: 84px; height: 84px; font-size: 28px; }
@@ -119,6 +119,6 @@
   }
   .bottom-nav a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); padding: 4px 0; font-weight: 500; }
   .bottom-nav a svg { width: 20px; height: 20px; padding: 5px 14px; box-sizing: content-box; border-radius: 8px; transition: background var(--cn-dur-base) var(--cn-ease), color var(--cn-dur-base) var(--cn-ease); }
-  .bottom-nav a.active { color: var(--cn-red); }
-  .bottom-nav a.active svg { background: var(--cn-red-soft); color: var(--cn-red); }
+  .bottom-nav a.active { color: var(--cn-brand); }
+  .bottom-nav a.active svg { background: var(--cn-brand-soft); color: var(--cn-brand); }
 }

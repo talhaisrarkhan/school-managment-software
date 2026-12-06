@@ -63,7 +63,7 @@
 .demo-logins button:hover { border-color: var(--cn-line-25); }
 
 /* Full-screen splash while the session is checked. */
-.splash { min-height: 100dvh; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 40%, rgba(120, 15, 32, 0.4), transparent 70%), var(--cn-bg); }
+.splash { min-height: 100dvh; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 40%, rgba(19, 82, 31, 0.4), transparent 70%), var(--cn-bg); }
 .splash .mark { display: grid; place-items: center; gap: 14px; animation: fade 0.4s 0.15s both; font-family: var(--cn-font-mono); font-weight: 300; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
 .splash img { width: 52px; height: 52px; border-radius: 14px; animation: float 2.4s ease-in-out infinite; }
 
