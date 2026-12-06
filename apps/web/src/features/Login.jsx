@@ -7,20 +7,6 @@ import { get, isNative, serverUrl, setServerUrl } from '../lib/api.js';
 import Icon from '../components/Icon.jsx';
 import { Field, ErrorBox, Modal } from '../components/ui.jsx';
 
-const DEMO = [
-  ['superadmin', 'Super@123', 'Platform Superadmin'],
-  ['admin', 'Admin@123', 'School Admin'],
-  ['principal', 'Principal@123', 'Principal'],
-  ['teacher', 'Teacher@123', 'Teacher'],
-  ['accountant', 'Accounts@123', 'Accountant'],
-  ['librarian', 'Library@123', 'Librarian'],
-  ['reception', 'Reception@123', 'Front office'],
-  ['transport', 'Transport@123', 'Transport'],
-  ['warden', 'Warden@123', 'Hostel warden'],
-  ['parent', 'Parent@123', 'Parent'],
-  ['student', 'Student@123', 'Student'],
-];
-
 const FEATURES = ['City-wise School Marketplace', 'Superadmin Approval & Analytics', 'Admissions & Student Records', 'Attendance with SMS Alerts',
   'IBCC / BISE / HEC Exams', 'Fee Challans & 1Bill / Kuickpay', 'Payroll with EOBI & Tax', 'Parent & Student Portal'];
 
@@ -117,20 +103,6 @@ export default function Login() {
             </Field>
             <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
           </form>
-
-          {school?.demo_mode === '1' && (
-            <div style={{ marginTop: 24 }}>
-              <div className="divider" />
-              <div className="small muted" style={{ marginBottom: 8 }}><b>Demo campus</b> — tap a role to fill its login:</div>
-              <div className="demo-logins">
-                {DEMO.map(([u, p, label]) => (
-                  <button key={u} type="button" onClick={() => { setUsername(u); setPassword(p); setError(null); }}>
-                    <b>{label}</b><span>{u}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
 
           {isNative() && (
             <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 16 }} onClick={() => setServerOpen(true)}>

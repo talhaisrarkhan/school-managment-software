@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { get, post } from '../../lib/api.js';
+import { download, get, post } from '../../lib/api.js';
 import { useApi } from '../../lib/hooks.js';
-import { date, num } from '../../lib/format.js';
+import { date, num, today } from '../../lib/format.js';
 import { Badge, Card, Empty, ErrorBox, Loading, PageHeader, Stat, useAction } from '../../components/ui.jsx';
 import { BarChart, HBarList } from '../../components/Charts.jsx';
 import Icon from '../../components/Icon.jsx';
@@ -13,6 +13,7 @@ import { CredentialsModal, RejectModal, SchoolFormModal, SchoolInspectModal } fr
 export default function SuperadminDashboard() {
   const { data, loading, error, reload } = useApi('/superadmin/dashboard');
   const [run, busy] = useAction();
+  const [runBackup, backingUp] = useAction();
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [rejecting, setRejecting] = useState(null);
@@ -44,6 +45,9 @@ export default function SuperadminDashboard() {
         actions={(
           <div className="row">
             <Link href="/" className="btn btn-secondary"><Icon name="compass" /> Live Marketplace</Link>
+            <button type="button" className="btn btn-secondary" disabled={backingUp} onClick={() => runBackup(() => download('/admin/backup', `ilmora-backup-${today()}.db`), 'Platform backup downloaded. Keep it private: it holds every school\'s data.')}>
+              <Icon name="download" /> {backingUp ? 'Preparing…' : 'Backup'}
+            </button>
             <button type="button" className="btn btn-primary" onClick={() => setAddOpen(true)}><Icon name="plus" /> Add School / Academy</button>
           </div>
         )}

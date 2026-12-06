@@ -12,7 +12,8 @@
     "start:lan": "node scripts/run.mjs start --lan",
     "dev:api": "npm run dev --prefix apps/api",
     "dev:web": "npm run dev --prefix apps/web",
-    "typecheck": "npm run typecheck --prefix apps/api"
+    "typecheck": "npm run typecheck --prefix apps/api",
+    "test": "npm run build --prefix apps/api && npm test --prefix apps/api"
   },
   "engines": {
     "node": ">=22.13"

@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../lib/auth.jsx';
-import { put, download } from '../../lib/api.js';
+import { put } from '../../lib/api.js';
 import { useApi } from '../../lib/hooks.js';
-import { pkr, today } from '../../lib/format.js';
-import { PageHeader, Card, Field, Tabs, Alert, Loading, ErrorBox, useUi, useAction } from '../../components/ui.jsx';
+import { pkr } from '../../lib/format.js';
+import { PageHeader, Card, Field, Tabs, Alert, Loading, ErrorBox, useUi } from '../../components/ui.jsx';
 import Icon from '../../components/Icon.jsx';
 import './people.css';
 
@@ -84,7 +84,6 @@ function SlabEditor({ value, onChange, disabled }) {
 export default function Settings() {
   const { user, reload: reloadAuth } = useAuth();
   const { toast } = useUi();
-  const [runBackup, backingUp] = useAction();
   const isAdmin = user.role === 'admin';
   const { data, loading, error, reload } = useApi('/settings');
   const { data: scales } = useApi('/r/grading_scales', { pageSize: 500 });
@@ -151,27 +150,6 @@ export default function Settings() {
             {errors.income_tax_slabs && <div style={{ marginBottom: 10 }}><Alert tone="danger">{errors.income_tax_slabs}</Alert></div>}
             <SlabEditor value={values.income_tax_slabs} onChange={set('income_tax_slabs')} disabled={!isAdmin} />
           </Card>
-        )}
-        {tab === 'system' && (
-          <>
-            <Card title="Demo mode">
-              <label className="check">
-                <input type="checkbox" checked={values.demo_mode === '1'} disabled={!isAdmin} onChange={(e) => set('demo_mode')(e.target.checked ? '1' : '0')} />
-                Show the demo role logins on the sign-in page
-              </label>
-              <p className="small muted" style={{ marginTop: 8 }}>Turn this off — and change the demo passwords — before real staff, parents and students start using the system.</p>
-            </Card>
-            {isAdmin && (
-              <Card title="Backup">
-                <div className="row between">
-                  <p className="muted" style={{ maxWidth: 520 }}>Download a complete copy of the database (students, fees, results, everything). Keep backups off this computer, e.g. on a USB drive or cloud storage.</p>
-                  <button type="button" className="btn btn-primary" disabled={backingUp} onClick={() => runBackup(() => download('/admin/backup', `ilmora-backup-${today()}.db`), 'Backup downloaded.')}>
-                    <Icon name="download" /> {backingUp ? 'Preparing…' : 'Download backup'}
-                  </button>
-                </div>
-              </Card>
-            )}
-          </>
         )}
       </div>
       {isAdmin && dirty && (

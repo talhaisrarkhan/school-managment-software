@@ -1,12 +1,17 @@
-# Taleem360 — School & College Management System
+# Ilmora — School & Academy Marketplace + Campus Management
 
-Complete management software for Pakistani schools and colleges, from Playgroup through Matric and Intermediate to BS. It includes:
+Ilmora (formerly Taleem360) does two jobs:
 
-- a web portal for every role (admin, principal, teachers, accounts, library, front office, transport, hostel, parents, students),
-- an installable web app (PWA),
-- iOS and Android apps built from the same code.
+1. **Marketplace (public):** families find verified schools, colleges, academies and coaching centres city by city. They can open a school's official website, or call, WhatsApp, email or send an inquiry from the app.
+2. **Management system (per school):** each approved school runs admissions, attendance, exams, fees, payroll, library, transport, hostel and a parent/student portal. Every school's data is isolated from every other school's.
 
-- **Logins:** see [LOGINS.md](LOGINS.md)
+A school joins by submitting a registration request at `/signup`. The platform **superadmin** approves or declines it, and can also add, edit, suspend or delete schools and see platform-wide analytics.
+
+The system covers Pakistani institutions from Playgroup through Matric and Intermediate to BS.
+
+- **Signing in / first superadmin:** [LOGINS.md](LOGINS.md)
+- **How tenancy and the marketplace boundary work:** [docs/architecture/multi-tenancy.md](docs/architecture/multi-tenancy.md)
+- **Platform API:** [docs/api/platform.md](docs/api/platform.md) · **Features:** [docs/features/marketplace-and-superadmin.md](docs/features/marketplace-and-superadmin.md) · **Operations:** [docs/runbooks/operations.md](docs/runbooks/operations.md)
 - **Market survey:** [docs/01-Market-Survey.md](docs/01-Market-Survey.md)
 - **Blueprint:** [docs/02-Blueprint.md](docs/02-Blueprint.md)
 
@@ -28,7 +33,7 @@ Complete management software for Pakistani schools and colleges, from Playgroup 
 
 ## Requirements
 
-- **Node.js 22.13 or newer** (Node 24 recommended). Taleem360 uses Node's built-in SQLite, so there is no database server to install.
+- **Node.js 22.13 or newer** (Node 24 recommended). Ilmora uses Node's built-in SQLite, so there is no database server to install.
 - **macOS, Windows or Linux.**
 - **For the mobile apps only:**
   - iOS: Xcode 16 or newer on a Mac.
@@ -36,7 +41,7 @@ Complete management software for Pakistani schools and colleges, from Playgroup 
 
 ## Architecture
 
-Taleem360 is two apps that run side by side:
+Ilmora is two apps that run side by side:
 
 | App | Stack | Port | Role |
 |---|---|---|---|
@@ -67,7 +72,7 @@ How the web app is organised (`apps/web/src`):
 ## Run it on this computer
 
 ```bash
-npm run setup      # first time: install both apps, build them, load the demo campus
+npm run setup      # first time: install both apps, build them, create the first superadmin (see LOGINS.md)
 npm start          # runs the API (5050) and the web portal (3000)
 ```
 
@@ -138,26 +143,28 @@ npm run native-assets --prefix legacy/web
 >
 > For store releases, host the server on HTTPS and remove `NSAllowsArbitraryLoads` from `legacy/web/ios/App/App/Info.plist` and cleartext traffic from `legacy/web/android/app/src/main/res/xml/network_security_config.xml`.
 
-## Data, backups and demo reset
+## Data and backups
 
-The database is a single file: `apps/api/data/taleem360.db`.
+- The database is a single file, `apps/api/data/ilmora.db`. It holds all schools, each isolated by `school_id`.
+- **Backups:** the superadmin can download a consistent copy from *Overview & Analytics → Backup*. Copies are also kept in `apps/api/data/backups/`. A backup contains every school's data, so keep it private.
+- There is no demo data. To try the system:
+  1. register a school at `/signup`;
+  2. approve it as the superadmin;
+  3. sign in as that school's admin.
 
-To back it up, sign in as **admin**, open *Settings*, and choose **Download database backup**. Copies are also kept in `apps/api/data/backups/`.
-
-To wipe everything and reload the demo campus:
+## Tests
 
 ```bash
-npm run reset-demo
+npm test     # API end-to-end tests
 ```
 
-This deletes all data.
-
-To start with your own school:
-
-1. Run `npm run setup` to load the demo campus.
-2. As admin, edit *Settings* (school name, address, bank, fee rules), *Classes*, *Sections*, *Subjects* and *Fee Structure*.
-3. Delete the demo students and staff, or start from a clean database.
-4. Turn off *Demo mode*.
+The tests run against a throwaway database and cover:
+- signup and approval;
+- marketplace privacy;
+- isolation between schools;
+- superadmin permissions;
+- partial edits;
+- suspension and deletion.
 
 ## Configuration (environment variables)
 
@@ -170,8 +177,9 @@ API (`apps/api/.env`, see `.env.example`):
 | `CORS_ORIGINS` | `http://localhost:3000` | Browser origins allowed to call the API directly |
 | `TOKEN_TTL` | `12h` | How long a sign-in lasts |
 | `DATA_DIR` | `apps/api/data` | Database, backups and secret key |
+| `BOOTSTRAP_SUPERADMIN_USERNAME` / `_PASSWORD` / `_NAME` / `_EMAIL` | — | First superadmin, read by `npm run bootstrap`. Remove after first use |
 
-Web: `API_URL` (default `http://127.0.0.1:5050`) is where Next.js proxies `/api`.
+Web: `API_URL` (default `http://127.0.0.1:5050`) is where Next.js proxies `/api` and reads public school profiles for `/schools/[slug]`.
 
 ## Project layout
 
@@ -181,7 +189,7 @@ apps/web/       Next.js web portal
 scripts/run.mjs runs both apps together
 legacy/         previous Express + Vite version, including the Capacitor iOS/Android projects
 brand/          logo, app icon and PNG exports
-docs/           market survey and blueprint
+docs/           architecture, API, features, runbooks, market survey and blueprint
 ```
 
 ## Security notes
@@ -191,5 +199,10 @@ docs/           market survey and blueprint
   - teachers see their own classes,
   - parents see their own children,
   - transport and hostel staff see their own students.
-- Every change is written to the audit log (admin → *Audit Log*).
-- Change all demo passwords and turn off demo mode before real use. Keep `apps/api/data/.jwt-secret` private (it is git-ignored).
+- Every school is a separate tenant:
+  - the school is taken from the signed-in user on the server, never from the request;
+  - another school's records answer 404;
+  - suspending a school cuts its sessions at once.
+- Public marketplace endpoints return approved schools only, with public fields only. They are rate-limited.
+- Every change is written to the audit log.
+- There are no default passwords. Keep `apps/api/data/.jwt-secret` and backups private (both are git-ignored).

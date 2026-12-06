@@ -203,6 +203,11 @@ describe('superadmin authorization', () => {
     assert.equal((await call('GET', '/api/superadmin/schools', { token: tokens.a })).status, 403);
   });
 
+  test('only the superadmin can download the full database backup', async () => {
+    assert.equal((await call('GET', '/api/admin/backup', { token: tokens.a })).status, 403);
+    assert.equal((await call('GET', '/api/admin/backup', { token: tokens.root })).status, 200);
+  });
+
   test('superadmin cannot read school management data directly', async () => {
     assert.equal((await call('GET', '/api/r/classes', { token: tokens.root })).status, 403);
   });
