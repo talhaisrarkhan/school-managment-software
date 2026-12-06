@@ -1,6 +1,6 @@
-# Ilmora — School & Academy Marketplace + Campus Management
+# Taleem360 — School & Academy Marketplace + Campus Management
 
-Ilmora (formerly Taleem360) does two jobs:
+Taleem360 (formerly Taleem360) does two jobs:
 
 1. **Marketplace (public):** families find verified schools, colleges, academies and coaching centres city by city. They can open a school's official website, or call, WhatsApp, email or send an inquiry from the app.
 2. **Management system (per school):** each approved school runs admissions, attendance, exams, fees, payroll, library, transport, hostel and a parent/student portal. Every school's data is isolated from every other school's.
@@ -33,7 +33,7 @@ The system covers Pakistani institutions from Playgroup through Matric and Inter
 
 ## Requirements
 
-- **Node.js 22.13 or newer** (Node 24 recommended). Ilmora uses Node's built-in SQLite, so there is no database server to install.
+- **Node.js 22.13 or newer** (Node 24 recommended). Taleem360 uses Node's built-in SQLite, so there is no database server to install.
 - **macOS, Windows or Linux.**
 - **For the mobile apps only:**
   - iOS: Xcode 16 or newer on a Mac.
@@ -41,7 +41,7 @@ The system covers Pakistani institutions from Playgroup through Matric and Inter
 
 ## Architecture
 
-Ilmora is two apps that run side by side:
+Taleem360 is two apps that run side by side:
 
 | App | Stack | Port | Role |
 |---|---|---|---|
@@ -94,54 +94,15 @@ npm run dev        # both apps with watch / fast refresh
 
 You can also run them separately with `npm run dev:api` and `npm run dev:web`.
 
-## iOS and Android apps
+## Desktop and mobile apps
 
-> The Capacitor projects are still in `legacy/web` and build the previous Vite client. Run the commands below from `legacy/web` (`npx cap sync`, `npx cap open ios|android`). Point the apps at the new API (port 5050): its endpoints are compatible.
+`apps/flutter` is one Flutter app for **Windows, macOS, Linux and Android** that opens the full Taleem360 website in its own window (every dashboard, always the server's current version), with downloads, printing, file uploads, offline screen and update checks handled natively. iPhone and iPad users add the website to the home screen.
 
-The native projects are in `legacy/web/ios` (Xcode, Swift Package Manager) and `legacy/web/android` (Android Studio). App id: `pk.taleem360.app`.
+- Visitors get the apps from **`/download`** on the website (linked in the public nav, the footer and the sign-in page). `/download/<file>` redirects to the file in the latest **GitHub Release** of this public repository, or back to `/download` with a notice when it has not been published yet.
+- To publish a release, push a tag such as `app-v1.0.0` (or run *Actions ▸ App release*). `.github/workflows/app-release.yml` builds every system, writes `version.json` and creates the release; installed apps read `/download/version.json` and offer the update.
+- Build, signing and test details: [apps/flutter/README.md](apps/flutter/README.md).
 
-1. Build the web app and copy it into both native projects:
-
-   ```bash
-   npm run cap:sync --prefix legacy/web
-   ```
-
-2. Open the project for the platform you want.
-
-   **iOS:**
-
-   ```bash
-   cd legacy/web && npx cap open ios
-   ```
-
-   In Xcode, choose your Team under *Signing & Capabilities*, pick a simulator or your iPhone, and press Run.
-
-   **Android:**
-
-   ```bash
-   cd legacy/web && npx cap open android
-   ```
-
-   In Android Studio, wait for Gradle sync, pick an emulator or a phone, and press Run.
-
-3. Point the app at the server. Tap **Server** on the app's sign-in screen and enter the address from `npm run start:lan`, e.g. `http://192.168.1.20:5050`. If you don't enter one, the app uses these defaults:
-
-   | Where the app runs | Default server address |
-   |---|---|
-   | Android emulator | `http://10.0.2.2:5050` |
-   | iOS simulator | `http://localhost:5050` |
-
-Printing (challans, DMCs, payslips, certificates) works in the web portal: use the browser's Print dialog or *Save as PDF*. The mobile apps show a message instead, because iOS and Android web views have no print dialog.
-
-App icons and splash screens are already generated from `legacy/web/assets/`. To regenerate them after changing the logo:
-
-```bash
-npm run native-assets --prefix legacy/web
-```
-
-> This computer has no Xcode or Android SDK installed, so the native projects were generated and configured here but not compiled. Compile them on a machine that has Xcode / Android Studio.
->
-> For store releases, host the server on HTTPS and remove `NSAllowsArbitraryLoads` from `legacy/web/ios/App/App/Info.plist` and cleartext traffic from `legacy/web/android/app/src/main/res/xml/network_security_config.xml`.
+The older Capacitor projects in `legacy/web` (previous Vite client) are kept for reference only.
 
 ## Data and backups
 
@@ -198,13 +159,18 @@ API (`apps/api/.env`, see `.env.example`):
 | `DIRECTORY_SEED` | — | Directory files to import as unclaimed marketplace listings, e.g. `abbottabad` (see docs/features/marketplace-and-superadmin.md) |
 | `BOOTSTRAP_SUPERADMIN_USERNAME` / `_PASSWORD` / `_NAME` / `_EMAIL` | — | First superadmin, read by `npm run bootstrap`. Remove after first use |
 
-Web: `API_URL` (default `http://127.0.0.1:5050`) is where Next.js proxies `/api` and reads public school profiles for `/schools/[slug]`.
+Web (`apps/web/.env.example`): `API_URL` (default `http://127.0.0.1:5050`) is where Next.js proxies `/api` and reads public school profiles for `/schools/[slug]`. `DOWNLOAD_REPO` (default `talhaisrarkhan/school-managment-software`) or `DOWNLOAD_BASE` (any https folder) is where `/download/<file>` finds the app files.
+
+## Name
+
+The platform was renamed from *Ilmora* to **Taleem360**. Stored identifiers keep the old name so existing data and deployments keep working: the database file `ilmora.db`, the backup format magic `ILMORA-DATA-1`, the cloud backup path `ilmora/data.bin`, the Blob store `ilmora-data`, the Render service `ilmora-api-suuz` and the Vercel project `ilmora-schools` (both https://taleem360-schools.vercel.app and https://ilmora-schools.vercel.app serve the site).
 
 ## Project layout
 
 ```
 apps/api/       NestJS API (see Architecture)
-apps/web/       Next.js web portal
+apps/web/       Next.js web portal (marketplace, dashboards, /download)
+apps/flutter/   desktop & Android app (the website in its own window)
 scripts/run.mjs runs both apps together
 legacy/         previous Express + Vite version, including the Capacitor iOS/Android projects
 brand/          logo, app icon and PNG exports

@@ -48,7 +48,7 @@ export default function Login() {
   const [serverOpen, setServerOpen] = useState(false);
 
   useEffect(() => {
-    document.title = 'Sign in · Ilmora';
+    document.title = 'Sign in · Taleem360';
     get('/public/school').then(setSchool).catch((e) => setError(e));
   }, []);
 
@@ -67,11 +67,11 @@ export default function Login() {
           <div className="login-logo">
             <img src="/icon.svg" alt="" width="46" height="46" />
             <div>
-              <div className="name">Ilm<span>ora</span></div>
+              <div className="name">Taleem<span>360</span></div>
               <div className="sub">School Marketplace &amp; Campus OS</div>
             </div>
           </div>
-          <div className="login-eyebrow">{school?.school_name || 'Ilmora Platform'}</div>
+          <div className="login-eyebrow">{school?.school_name || 'Taleem360 Platform'}</div>
           <h1>One connected system <span className="cn-text-muted">for every school &amp; academy</span></h1>
           <p className="lead">City-wise institutional discovery for families, paired with admissions, attendance, exams, fees, payroll, and Superadmin governance.</p>
           <ul className="login-features">
@@ -113,7 +113,10 @@ export default function Login() {
           )}
           <div className="row between" style={{ marginTop: 18 }}>
             <Link href="/signup" className="small" style={{ fontWeight: 600 }}>New school? Request registration →</Link>
-            <Link href="/" className="small muted">Marketplace</Link>
+            <span className="row" style={{ gap: 14 }}>
+              <a href="/download" className="small muted">Get the app</a>
+              <Link href="/" className="small muted">Marketplace</Link>
+            </span>
           </div>
           <p className="small muted" style={{ marginTop: 10 }}>Forgot your password? Ask your administrator or platform superadmin to reset it.</p>
         </div>

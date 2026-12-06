@@ -71,7 +71,7 @@ export function ContactModal({ school, onClose }) {
       ) : (
         <form id="contact-school-form" onSubmit={submit}>
           <p className="muted small" style={{ marginBottom: 14 }}>
-            Send an admission or general inquiry directly to <b>{school.name}</b> in {school.city} from Ilmora.
+            Send an admission or general inquiry directly to <b>{school.name}</b> in {school.city} from Taleem360.
           </p>
           {error && <div style={{ marginBottom: 12 }}><ErrorBox error={error} /></div>}
           <div className="form-grid">
@@ -181,7 +181,7 @@ function SchoolCard({ school, onInspect, onContact }) {
         {!school.is_claimed && <Badge tone="neutral">Listed from official site</Badge>}
       </div>
 
-      <p className="school-desc">{school.tagline || school.description || school.affiliation || 'Educational institution on Ilmora.'}</p>
+      <p className="school-desc">{school.tagline || school.description || school.affiliation || 'Educational institution on Taleem360.'}</p>
 
       <div className="school-facts">
         <div>
@@ -246,7 +246,7 @@ export default function Marketplace() {
   }, []);
 
   useEffect(() => {
-    document.title = 'Ilmora · School & Academy Marketplace';
+    document.title = 'Taleem360 · School & Academy Marketplace';
     let alive = true;
     setLoading(true);
     get('/public/marketplace')
@@ -286,7 +286,7 @@ export default function Marketplace() {
 
   return (
     <div className="mkt-page">
-      <MarketNav links={[['#directory', 'Directory'], ['#about', 'About'], ['#for-schools', 'For schools']]} />
+      <MarketNav links={[['#directory', 'Directory'], ['#about', 'About'], ['#for-schools', 'For schools'], ['/download', 'Apps']]} />
 
       <section className="mkt-hero">
         <span className="cn-grain" aria-hidden="true" />
@@ -295,7 +295,7 @@ export default function Marketplace() {
           <TypeEyebrow text="School & academy marketplace" />
           <h1 className="cn-display-xl cn-reveal" style={{ '--d': '80ms' }}>Find the right school,<br />city by city</h1>
           <p className="cn-mono cn-reveal mkt-hero-lead" style={{ '--d': '160ms' }}>
-            See campuses, compare programmes and contact admissions directly, while schools run their whole campus on Ilmora.
+            See campuses, compare programmes and contact admissions directly, while schools run their whole campus on Taleem360.
           </p>
 
           <div className="mkt-search-bar cn-reveal" role="search" style={{ '--d': '240ms' }}>
@@ -333,7 +333,7 @@ export default function Marketplace() {
       </section>
 
       {showcase.length > 0 && (
-        <section className="mkt-showcase" aria-label="Campuses on Ilmora">
+        <section className="mkt-showcase" aria-label="Campuses on Taleem360">
           {showcase.map((s) => (
             <Link key={s.id} href={`/schools/${s.slug}`} className="mkt-shot" style={{ '--school': schoolColor(s) }}>
               <SchoolPhoto src={s.cover_image_url} alt={`${s.name} campus`} />
@@ -348,7 +348,7 @@ export default function Marketplace() {
 
       <section className="mkt-statement" id="about">
         <div>
-          <TypeEyebrow text="What is Ilmora" />
+          <TypeEyebrow text="What is Taleem360" />
           <ScrollWords as="h2" className="cn-h1" text="A marketplace for families and an operating system for schools, in one place" />
         </div>
         <p className="cn-mono cn-reveal" style={{ '--d': '120ms' }}>
@@ -412,7 +412,7 @@ export default function Marketplace() {
           <TypeEyebrow text="For schools" />
           <h2 className="cn-display-m" style={{ marginTop: 18 }}>Run your campus</h2>
           <p className="cn-mono">
-            Send a registration request in two minutes. Once the Ilmora team approves it, your institution is listed here and your staff get the full campus system.
+            Send a registration request in two minutes. Once the Taleem360 team approves it, your institution is listed here and your staff get the full campus system.
           </p>
           <div className="mkt-dual-points">
             <span>City-wise listing</span>

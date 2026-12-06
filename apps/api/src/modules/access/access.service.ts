@@ -79,8 +79,8 @@ export class AccessService {
   schoolInfo(schoolId?: number | null): Record<string, string> {
     if (!schoolId) {
       return {
-        school_name: 'Ilmora Platform',
-        school_short: 'ILMORA',
+        school_name: 'Taleem360 Platform',
+        school_short: 'TALEEM360',
         tagline: 'Dual-Nature School Marketplace & Campus Management OS',
       };
     }

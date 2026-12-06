@@ -1,7 +1,7 @@
 // Theme preferences shared by the pre-paint boot script (app/layout.jsx) and the client hook (lib/theme.js).
 // A preference is { mode: 'dark' | 'light' | 'system', accent: one of ACCENTS[].id }, kept per device in localStorage.
 
-export const THEME_KEY = 'ilmora.theme';
+export const THEME_KEY = 'taleem360.theme';
 export const MODES = ['dark', 'light', 'system'];
 export const ACCENTS = [
   { id: 'green', label: 'Grass', swatch: '#4fc34a' },

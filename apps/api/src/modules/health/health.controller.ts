@@ -11,7 +11,7 @@ export class HealthController {
   @SkipThrottle()
   @Get('health')
   health() {
-    return { ok: true, app: 'Ilmora', time: new Date().toISOString() };
+    return { ok: true, app: 'Taleem360', time: new Date().toISOString() };
   }
 
   /** Public platform identity for the sign-in page (never leaks tenant operational data). */

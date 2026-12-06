@@ -209,7 +209,7 @@ export function SchoolFormModal({ school, onClose, onSaved }) {
             <Field label="Listing">
               <label className="check">
                 <input type="checkbox" checked={form.is_claimed} onChange={(e) => setForm((s) => ({ ...s, is_claimed: e.target.checked }))} />
-                Claimed by the institution (enables the Ilmora contact form)
+                Claimed by the institution (enables the Taleem360 contact form)
               </label>
             </Field>
           </div>

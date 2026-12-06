@@ -1,6 +1,6 @@
 # Multi-tenancy and the marketplace boundary
 
-Ilmora is one deployment serving many schools (tenants), plus a public marketplace.
+Taleem360 is one deployment serving many schools (tenants), plus a public marketplace.
 
 ## Data model
 

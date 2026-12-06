@@ -7,7 +7,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { DatabaseSync } from 'node:sqlite';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ilmora-cb-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'taleem360-cb-'));
 process.env.DATA_DIR = dataDir;
 delete process.env.BLOB_READ_WRITE_TOKEN;
 const { buildArchive, extractArchive, cloudBackupEnabled, restoreFromCloud } = await import('../dist/common/cloud-backup.js');
@@ -36,7 +36,7 @@ test('database and secret survive a build → extract round trip', () => {
   const { data, files } = buildArchive();
   db.close();
   assert.equal(files, 2);
-  const target = fs.mkdtempSync(path.join(os.tmpdir(), 'ilmora-cb-out-'));
+  const target = fs.mkdtempSync(path.join(os.tmpdir(), 'taleem360-cb-out-'));
   assert.equal(extractArchive(data, target), 2);
   const copy = new DatabaseSync(path.join(target, 'ilmora.db'));
   assert.equal(copy.prepare('SELECT v FROM t').get().v, 'kept');
@@ -46,12 +46,12 @@ test('database and secret survive a build → extract round trip', () => {
 });
 
 test('archives with unsafe paths, fake databases or another format are refused', () => {
-  const target = fs.mkdtempSync(path.join(os.tmpdir(), 'ilmora-cb-bad-'));
+  const target = fs.mkdtempSync(path.join(os.tmpdir(), 'taleem360-cb-bad-'));
   for (const rel of ['../escape', '/abs', 'a/../../b', 'a\\b']) {
     assert.throws(() => extractArchive(archive([[rel, Buffer.from('x')]]), target), /bad file name/);
   }
   assert.throws(() => extractArchive(archive([['ilmora.db', Buffer.from('not sqlite at all')]]), target), /not a database/);
-  assert.throws(() => extractArchive(zlib.gzipSync(Buffer.from('SOMETHING-ELSE\n')), target), /not an Ilmora data file/);
+  assert.throws(() => extractArchive(zlib.gzipSync(Buffer.from('SOMETHING-ELSE\n')), target), /not an Taleem360 data file/);
   assert.deepEqual(fs.readdirSync(target), []);
   fs.rmSync(target, { recursive: true, force: true });
   fs.rmSync(dataDir, { recursive: true, force: true });

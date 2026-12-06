@@ -9,8 +9,8 @@ const directoryFile = z.object({ region: z.string(), listings: z.array(directory
 const DIRECTORY_DIR = path.join(import.meta.dirname, 'directory');
 
 /**
- * Marketplace directory: institutions listed from public facts on their official websites, before they join Ilmora.
- * Listings are Approved (visible) but unclaimed: no logins, no tenant data, and no Ilmora contact form.
+ * Marketplace directory: institutions listed from public facts on their official websites, before they join Taleem360.
+ * Listings are Approved (visible) but unclaimed: no logins, no tenant data, and no Taleem360 contact form.
  * Each listing is imported once (directory_imports), so Superadmin edits, claims and deletions are never undone.
  */
 @Injectable()

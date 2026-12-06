@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_THEME, THEME_COLOR, THEME_KEY, normalizeTheme, resolveMode } from './theme-boot.js';
 
-const EVENT = 'ilmora:theme';
+const EVENT = 'taleem360:theme';
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)');
 
 // Last choice made on this page, used when localStorage is unavailable (private browsing, blocked storage).

@@ -1,8 +1,8 @@
 {
-  "name": "@ilmora/api",
+  "name": "@taleem360/api",
   "version": "2.1.0",
   "private": true,
-  "description": "Ilmora REST API (NestJS + Node built-in SQLite)",
+  "description": "Taleem360 REST API (NestJS + Node built-in SQLite)",
   "scripts": {
     "build": "nest build",
     "start": "node --disable-warning=ExperimentalWarning dist/main.js",

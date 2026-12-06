@@ -1,4 +1,4 @@
--- Ilmora database schema (SQLite, multi-tenant by school_id)
+-- Taleem360 database schema (SQLite, multi-tenant by school_id)
 -- Money is stored in Pakistani Rupees (PKR) as REAL. Dates are ISO strings (YYYY-MM-DD).
 
 -- ───────────── Marketplace & Institutions (multi-school / academy directory) ─────────────

@@ -1,4 +1,4 @@
-# Render Blueprint – the Ilmora API (NestJS + SQLite) as one Docker web service. The website is on Vercel,
+# Render Blueprint – the Taleem360 API (NestJS + SQLite) as one Docker web service. The website is on Vercel,
 # which forwards /api/* here (apps/web/next.config.mjs, API_URL).
 #
 # FREE PLAN: no persistent disk. DATA_DIR is wiped whenever the service sleeps (~15 min without visitors) or
@@ -27,7 +27,7 @@ services:
       - key: TRUST_PROXY
         value: '2'
       - key: CORS_ORIGINS
-        value: https://ilmora-schools.vercel.app
+        value: https://taleem360-schools.vercel.app,https://ilmora-schools.vercel.app
       - key: JWT_SECRET
         generateValue: true
       # Marketplace directory listings imported at start (apps/api/src/modules/platform/directory/<name>.json).

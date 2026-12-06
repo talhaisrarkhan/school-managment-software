@@ -63,8 +63,8 @@ export class AuthService {
         user,
         profile: { superadmin: true },
         school: {
-          school_name: 'Ilmora Platform HQ',
-          school_short: 'ILMORA',
+          school_name: 'Taleem360 Platform HQ',
+          school_short: 'TALEEM360',
           tagline: 'Marketplace & Multi-Campus Control',
         },
       };

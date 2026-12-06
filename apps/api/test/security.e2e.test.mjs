@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ilmora-sec-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'taleem360-sec-'));
 process.env.DATA_DIR = dataDir;
 process.env.BOOTSTRAP_SUPERADMIN_USERNAME = 'root';
 process.env.BOOTSTRAP_SUPERADMIN_PASSWORD = 'Root-Test#123';

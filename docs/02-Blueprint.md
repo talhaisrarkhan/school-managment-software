@@ -168,7 +168,7 @@ expenses, income, certificates, users (→ staff | student | parent), audit_log
   - **Modes:** Light, Dark (the default) and System, which follows the device setting.
   - **Accents:** Grass (the default), Crimson, Ocean, Violet and Amber.
   - **How it works:**
-    - The choice is a device preference saved in `localStorage` (`ilmora.theme`). It is never sent to the API and holds no school or user data.
+    - The choice is a device preference saved in `localStorage` (`taleem360.theme`). It is never sent to the API and holds no school or user data.
     - `lib/theme-boot.js` applies `data-theme` and `data-accent` to `<html>` before the first paint, so pages don't flash, and only ever writes whitelisted values. `lib/theme.js` keeps open tabs in sync.
     - `styles/tokens.css` has three layers: fixed tokens, accent sets (five raw colours each, with every glow, gradient, tint and chart colour derived through `color-mix()`), and dark/light ink sets.
     - Brand panels (heroes, highlight cards) stay "dark islands" with white type in light mode.

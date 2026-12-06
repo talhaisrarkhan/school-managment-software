@@ -81,7 +81,7 @@ export default function InquiriesManager({ scope = 'superadmin' }) {
     <>
       <PageHeader
         title="Marketplace Inquiries"
-        subtitle={scope === 'superadmin' ? 'Prospective student & parent inquiries submitted across all listed institutions' : 'Direct inquiries sent to your campus from the Ilmora Marketplace'}
+        subtitle={scope === 'superadmin' ? 'Prospective student & parent inquiries submitted across all listed institutions' : 'Direct inquiries sent to your campus from the Taleem360 Marketplace'}
       />
 
       <Tabs

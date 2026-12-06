@@ -39,12 +39,20 @@
 
 A superadmin does not see a school's students, fees or other records, only counts.
 
-## Directory listings (schools not on Ilmora yet)
+## Directory listings (schools not on Taleem360 yet)
 
 The marketplace can list institutions before they join, from public facts on their official websites: name, address, phone, email, levels, history and the addresses of pictures on their site. The files are in `apps/api/src/modules/platform/directory/` (now: `abbottabad.json`, 7 institutions, collected 2026-12-06).
 
 - **Loading:** `DIRECTORY_SEED=abbottabad` imports the file when the API starts. Each listing is imported once (`directory_imports`), so later edits and deletions by the superadmin stay.
-- **What visitors see:** the profile with a "Listed from official website" badge and a photo credit. There is no Ilmora inquiry form; visitors call or open the school's website instead.
+- **What visitors see:** the profile with a "Listed from official website" badge and a photo credit. There is no Taleem360 inquiry form; visitors call or open the school's website instead.
 - **Pictures:** shown from the school's own server (not copied), `https://` only. If a picture stops loading, the card falls back to the school's colour and initials.
 - **Claiming:** when a school asks, the superadmin opens it in *Schools & Approvals* and sets an admin username and password. The listing becomes the school's: it can sign in, edit its profile and receive inquiries.
 - **Corrections and removal:** edit or delete the listing in *Schools & Approvals*. Respond promptly to any school that asks to be corrected or removed, and ask permission before featuring a school's photos in promotion.
+
+## App downloads (`/download`)
+
+Public page listing the Taleem360 apps: Windows, macOS, Linux and Android files (built by `apps/flutter`, published as GitHub Release assets by `.github/workflows/app-release.yml`), iPhone/iPad (add the website to the home screen) and the web app. The visitor's own system is highlighted.
+
+- `GET /download/<file>`: only the six known file names (`apps/web/src/lib/app-files.js`) are accepted; the route checks the file exists in the latest release and redirects (307) to it, otherwise back to `/download?missing=<os>&reason=not-built|unreachable|unknown`. The notice text is built from a fixed list, never from the query string.
+- `GET /download/version.json`: the release manifest (`version`, `build`, `files`) the installed apps read to offer updates; 404 JSON when no release exists.
+- No tenant data is involved; the page and routes are public and read nothing from the API.

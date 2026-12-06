@@ -8,7 +8,7 @@ async function bootstrap() {
   // Must run before the database is opened: on an empty disk it brings back the last cloud copy.
   await restoreFromCloud();
   const { app, cfg } = await createApp();
-  const logger = new Logger('Ilmora');
+  const logger = new Logger('Taleem360');
   app.enableShutdownHooks(['SIGINT']);
   // Hosts stop the service with SIGTERM (sleep, redeploy): save the final state first.
   process.once('SIGTERM', () => {

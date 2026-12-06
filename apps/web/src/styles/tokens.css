@@ -1,5 +1,5 @@
 /*
- * Ilmora design tokens — Crimson Noir layout with switchable mode and accent.
+ * Taleem360 design tokens — Crimson Noir layout with switchable mode and accent.
  *
  * <html data-theme="dark|light" data-accent="green|crimson|blue|violet|amber"> is set before first paint
  * (lib/theme-boot.js) and changed from the theme menu (components/ThemeMenu.jsx).

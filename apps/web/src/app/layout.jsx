@@ -3,9 +3,9 @@ import './globals.css';
 import { DEFAULT_THEME, THEME_BOOT_SCRIPT } from '@/lib/theme-boot';
 
 export const metadata = {
-  title: { default: 'Ilmora', template: '%s · Ilmora' },
+  title: { default: 'Taleem360', template: '%s · Taleem360' },
   description: 'Dual-nature School & Academy Marketplace and complete Campus Management System.',
-  applicationName: 'Ilmora',
+  applicationName: 'Taleem360',
   manifest: '/manifest.webmanifest',
   icons: { apple: '/icons/apple-touch-icon.png', icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/favicon-32.png', sizes: '32x32' }] },
 };

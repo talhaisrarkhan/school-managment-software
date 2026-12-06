@@ -269,8 +269,8 @@ export class PlatformService implements OnModuleInit {
   contactSchool(schoolId: number, dto: ContactSchoolDto) {
     const school = this.db.get<Row>("SELECT id, name, city, is_claimed FROM schools WHERE id = ? AND status = 'Approved'", schoolId);
     if (!school) throw notFound('Institution not found or not currently active on the marketplace.');
-    // A directory listing has nobody on Ilmora to read the message: visitors use the school's own phone or website.
-    if (!school.is_claimed) throw bad('This institution has not joined Ilmora yet. Please contact it directly by phone or through its official website.');
+    // A directory listing has nobody on Taleem360 to read the message: visitors use the school's own phone or website.
+    if (!school.is_claimed) throw bad('This institution has not joined Taleem360 yet. Please contact it directly by phone or through its official website.');
 
     const id = this.db.insert('school_inquiries', {
       school_id: school.id,

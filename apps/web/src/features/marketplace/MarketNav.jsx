@@ -10,9 +10,9 @@ export default function MarketNav({ links = [] }) {
   return (
     <div className="mkt-nav-wrap">
       <header className="mkt-nav">
-        <Link href="/" className="mkt-brand" aria-label="Ilmora home">
+        <Link href="/" className="mkt-brand" aria-label="Taleem360 home">
           <img src="/icon.svg" alt="" width="30" height="30" />
-          <span className="mkt-brand-name">Ilmora</span>
+          <span className="mkt-brand-name">Taleem360</span>
         </Link>
         <nav className="mkt-nav-links" aria-label="Marketplace navigation">
           {links.map(([href, label]) => (href.startsWith('#') ? <a key={href} href={href}>{label}</a> : <Link key={href} href={href}>{label}</Link>))}
@@ -39,7 +39,7 @@ export function MarketFooter() {
         <div className="mkt-footer-brand">
           <div className="row" style={{ gap: 10 }}>
             <img src="/icon.svg" alt="" width="30" height="30" />
-            <b>Ilmora</b>
+            <b>Taleem360</b>
           </div>
           <p className="cn-mono">School &amp; academy marketplace, and the campus system schools run on.</p>
         </div>
@@ -47,7 +47,7 @@ export function MarketFooter() {
           <div>
             <div className="mkt-footer-head">Families</div>
             <Link href="/#directory">Directory</Link>
-            <Link href="/#about">About Ilmora</Link>
+            <Link href="/#about">About Taleem360</Link>
           </div>
           <div>
             <div className="mkt-footer-head">Schools</div>
@@ -57,12 +57,13 @@ export function MarketFooter() {
           <div>
             <div className="mkt-footer-head">Platform</div>
             <Link href="/#for-schools">Campus system</Link>
+            <Link href="/download">Download the apps</Link>
             <Link href="/login">Superadmin</Link>
           </div>
         </div>
       </div>
       <div className="mkt-footer-legal">
-        <span>Ilmora · {new Date().getFullYear()}</span>
+        <span>Taleem360 · {new Date().getFullYear()}</span>
         <span>Listings from official websites are credited to their source</span>
       </div>
     </footer>

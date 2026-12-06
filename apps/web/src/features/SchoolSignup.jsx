@@ -48,7 +48,7 @@ export default function SchoolSignup() {
   const [submitted, setSubmitted] = useState(null);
 
   useEffect(() => {
-    document.title = 'Register Your School or Academy · Ilmora';
+    document.title = 'Register Your School or Academy · Taleem360';
   }, []);
 
   const set = (k) => (e) => setForm((s) => ({ ...s, [k]: e.target.value }));
@@ -89,7 +89,7 @@ export default function SchoolSignup() {
         <aside className="signup-aside">
           <span className="cn-grain" aria-hidden="true" />
           <span className="cn-eyebrow">Institution onboarding</span>
-          <h1>Join Ilmora <span className="cn-text-muted">in three steps</span></h1>
+          <h1>Join Taleem360 <span className="cn-text-muted">in three steps</span></h1>
           <p>
             Submit your school, college, or academy registration request. Once approved by our Superadmin, your institution goes live on the city-wise Marketplace and unlocks Campus OS.
           </p>

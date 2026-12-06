@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ilmora-dir-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'taleem360-dir-'));
 process.env.DATA_DIR = dataDir;
 process.env.DIRECTORY_SEED = 'abbottabad';
 process.env.BOOTSTRAP_SUPERADMIN_USERNAME = 'root';
@@ -94,7 +94,7 @@ describe('import', () => {
 });
 
 describe('contact', () => {
-  test('the Ilmora contact form is refused for an unclaimed listing and nothing is stored', async () => {
+  test('the Taleem360 contact form is refused for an unclaimed listing and nothing is stored', async () => {
     const s = (await abbottabad())[0];
     const r = await call('POST', `/api/public/marketplace/${s.id}/contact`, {
       body: { sender_name: 'Parent', sender_phone: '0300-1234567', message: 'Is admission open?' },

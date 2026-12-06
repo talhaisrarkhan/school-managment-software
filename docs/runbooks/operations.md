@@ -34,18 +34,25 @@ npm test          # builds the API, then runs the platform, workflows and securi
 
 ## Hosted deployment (Vercel + Render)
 
-Live: website https://ilmora-schools.vercel.app (Vercel project `ilmora-schools`, root `apps/web`), API https://ilmora-api.onrender.com (Render Blueprint `render.yaml`).
+Live: website https://taleem360-schools.vercel.app (also https://ilmora-schools.vercel.app; Vercel project `ilmora-schools`, root `apps/web`), API https://ilmora-api-suuz.onrender.com (Render service `ilmora-api-suuz` from the Blueprint `render.yaml`).
 
 **API (Render)**
 
 1. Render ▸ New ▸ Blueprint ▸ this repository. `render.yaml` creates the Docker web service `ilmora-api` from `apps/api/Dockerfile` (free plan).
 2. When prompted, enter `BOOTSTRAP_SUPERADMIN_PASSWORD` (first superadmin, username `superadmin`) and `BLOB_READ_WRITE_TOKEN`.
 3. The free plan has no disk: `DATA_DIR` is wiped when the service sleeps or redeploys. `BLOB_READ_WRITE_TOKEN` (a **private** Vercel Blob store, here `ilmora-data`) keeps a copy: the API restores it at start and uploads changes while running and on shutdown. If the restore fails the API refuses to start rather than start empty and overwrite the copy.
-4. Check `https://ilmora-api.onrender.com/api/health`, sign in, change the superadmin password, then delete `BOOTSTRAP_SUPERADMIN_PASSWORD`.
+4. Check `https://ilmora-api-suuz.onrender.com/api/health`, sign in, change the superadmin password, then delete `BOOTSTRAP_SUPERADMIN_PASSWORD`.
 5. For real schools use a paid plan with a disk mounted at `/data` (see the comment in `render.yaml`).
 
 **Web (Vercel)**
 
-`API_URL=https://ilmora-api.onrender.com` is set on the project. The `/api` rewrite is fixed at build time: redeploy after changing it (`vercel deploy --prod` in `apps/web`).
+`API_URL=https://ilmora-api-suuz.onrender.com` is set on the project. The `/api` rewrite is fixed at build time: redeploy after changing it (`vercel deploy --prod` in `apps/web`).
 
 The first request after the free API has slept takes up to a minute while Render starts it. Take regular backups with `GET /api/admin/backup`; one SQLite file suits a single API instance, so do not scale the service horizontally.
+
+## App releases (desktop & Android)
+
+1. Push a tag `app-vX.Y.Z` (or *Actions ▸ App release ▸ Run workflow*). `.github/workflows/app-release.yml` builds Windows, macOS, Linux and Android from `apps/flutter`, writes `version.json` and publishes a GitHub Release with all files.
+2. Check https://taleem360-schools.vercel.app/download/version.json shows the new version, and that each *Download* button on `/download` starts the file.
+3. Android releases must be signed with the same key every time (secrets `ANDROID_KEYSTORE_*`, see apps/flutter/README.md); without them the APK uses a debug key.
+4. A missing file sends visitors back to `/download` with a notice; nothing else breaks.

@@ -1,0 +1,203 @@
+name: App release (Windows, macOS, Linux, Android)
+
+# Builds the Taleem360 app (apps/flutter: the full website in its own window) for every system:
+#   Taleem360-windows-setup.exe (+ portable .zip) · Taleem360-macos.dmg · Taleem360-linux-amd64.deb (+ .tar.gz)
+#   · Taleem360-android.apk
+# and publishes them as a GitHub Release together with version.json (version, build number and file list), which the
+# installed apps read to offer updates. The repository is public, so the website's Download buttons
+# (/download/<file>) send visitors straight to the latest release's files.
+# iOS is compiled as a check only: Apple allows no installable file outside the App Store / TestFlight.
+#
+# Start it from GitHub ▸ Actions ▸ "App release" ▸ Run workflow (enter the version and the server address), or by
+# pushing a tag such as `app-v1.0.0`. The server address the app opens with is, in order: the `server` input, the
+# TALEEM360_SERVER repository variable, or apps/flutter/server-url.txt.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+      server:
+        description: 'Server address the app opens with (e.g. https://portal.example.pk); users can still change it'
+        required: false
+        default: ''
+  push:
+    tags: ['app-v*']
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.50.1'
+  INPUT_SERVER: ${{ inputs.server || vars.TALEEM360_SERVER }}
+  VERSION: ${{ inputs.version || '' }}
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux, os: ubuntu-latest }
+          - { target: windows, os: windows-latest }
+          - { target: macos, os: macos-15-intel }   # Intel: arm64 runners are often unavailable; the app is universal anyway
+          - { target: android, os: ubuntu-latest }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/flutter
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Linux build tools
+        if: matrix.target == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Install Flutter ${{ env.FLUTTER_VERSION }} (official repository, fixed tag)
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Server address and version
+        run: |
+          echo "SERVER=${INPUT_SERVER:-$(tr -d ' \r\n' < server-url.txt)}" >> "$GITHUB_ENV"
+          V="${VERSION:-${GITHUB_REF_NAME#app-v}}"
+          case "$V" in [0-9]*.[0-9]*.[0-9]*) ;; *) V=1.0.0 ;; esac
+          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+          # every release a higher build number: Android installs a new APK over the old one only then
+          echo "BUILD_NUMBER=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      - run: flutter --disable-analytics && flutter pub get
+      - run: flutter test
+
+      - name: Linux package
+        if: matrix.target == 'linux'
+        run: |
+          flutter build linux --release --dart-define=TALEEM360_SERVER="$SERVER" --build-name="$APP_VERSION" --build-number="$BUILD_NUMBER" --dart-define=TALEEM360_BUILD="$BUILD_NUMBER" --dart-define=TALEEM360_VERSION="$APP_VERSION"
+          ./tool/package-linux.sh
+          VERSION="$APP_VERSION" ./tool/package-deb.sh
+          dpkg-deb --info dist/Taleem360-linux-amd64.deb
+
+      - name: Windows package
+        if: matrix.target == 'windows'
+        run: |
+          flutter build windows --release --dart-define=TALEEM360_SERVER="$SERVER" --build-name="$APP_VERSION" --build-number="$BUILD_NUMBER" --dart-define=TALEEM360_BUILD="$BUILD_NUMBER" --dart-define=TALEEM360_VERSION="$APP_VERSION"
+          mkdir -p dist/Taleem360-windows-x64
+          cp -r build/windows/x64/runner/Release/. dist/Taleem360-windows-x64/
+          mv dist/Taleem360-windows-x64/taleem360_app.exe "dist/Taleem360-windows-x64/Taleem360.exe"
+          (cd dist && 7z a -tzip Taleem360-windows-x64.zip Taleem360-windows-x64)
+          # installer: Start menu + desktop shortcut, installs WebView2 when missing (windows/installer.iss)
+          curl -fsSL -o dist/MicrosoftEdgeWebview2Setup.exe "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          if [ ! -f "$ISCC" ]; then choco install innosetup -y --no-progress; fi
+          "$ISCC" //DAppVersion="$APP_VERSION" windows/installer.iss
+          rm -f dist/MicrosoftEdgeWebview2Setup.exe
+          ls -la dist
+
+      - name: macOS package
+        if: matrix.target == 'macos'
+        run: |
+          flutter build macos --release --dart-define=TALEEM360_SERVER="$SERVER" --build-name="$APP_VERSION" --build-number="$BUILD_NUMBER" --dart-define=TALEEM360_BUILD="$BUILD_NUMBER" --dart-define=TALEEM360_VERSION="$APP_VERSION"
+          mkdir -p dist/dmg
+          cp -R "build/macos/Build/Products/Release/Taleem360.app" dist/dmg/
+          ln -s /Applications dist/dmg/Applications
+          hdiutil create -volname "Taleem360" -srcfolder dist/dmg -ov -format UDZO dist/Taleem360-macos.dmg
+
+      # Android: signed with the release key when the repository has the ANDROID_KEYSTORE_* secrets
+      # (base64 keystore, its password, key alias and key password); otherwise with Flutter's debug key,
+      # which installs fine from the file but cannot later be published to Google Play.
+      - name: Android package
+        if: matrix.target == 'android'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          export JAVA_HOME=$JAVA_HOME_21_X64
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/release.jks
+            printf 'storeFile=../release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
+          fi
+          flutter build apk --release --dart-define=TALEEM360_SERVER="$SERVER" --build-name="$APP_VERSION" --build-number="$BUILD_NUMBER" --dart-define=TALEEM360_BUILD="$BUILD_NUMBER" --dart-define=TALEEM360_VERSION="$APP_VERSION"
+          mkdir -p dist && cp build/app/outputs/flutter-apk/app-release.apk dist/Taleem360-android.apk
+          rm -f android/release.jks android/key.properties
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: app-${{ matrix.target }}
+          path: |
+            apps/flutter/dist/*.tar.gz
+            apps/flutter/dist/*.zip
+            apps/flutter/dist/*.dmg
+            apps/flutter/dist/*.apk
+            apps/flutter/dist/*.exe
+            apps/flutter/dist/*.deb
+          if-no-files-found: error
+
+  ios-check:
+    name: iOS compile check (no download)
+    runs-on: macos-15-intel
+    defaults:
+      run:
+        working-directory: apps/flutter
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install Flutter ${{ env.FLUTTER_VERSION }}
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter --disable-analytics && flutter pub get
+      - run: flutter build ios --release --no-codesign
+
+  release:
+    name: Publish the release
+    needs: build
+    # publish whatever was built: a slow or missing macOS runner must not hold back Windows and Linux.
+    # Re-running only the failed macOS job later adds its file to the same release.
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # only this job may create the release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: |
+            apps/flutter/server-url.txt
+          sparse-checkout-cone-mode: false
+      - name: Server address
+        run: echo "SERVER=${INPUT_SERVER:-$(tr -d ' \r\n' < apps/flutter/server-url.txt)}" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: out
+          merge-multiple: true
+      - name: version.json (the installed apps compare it with their build number)
+        run: |
+          # the same version and build number the apps were built with (build job)
+          V="${VERSION:-${GITHUB_REF_NAME#app-v}}"
+          case "$V" in [0-9]*.[0-9]*.[0-9]*) ;; *) V=1.0.0 ;; esac
+          FILES=$(cd out && ls | grep -E '^Taleem360-' | jq -R . | jq -cs .)
+          jq -n --arg v "$V" --argjson b $((100 + GITHUB_RUN_NUMBER)) --argjson f "$FILES" --arg t "$(date -u +%FT%TZ)" \
+            '{version: $v, build: $b, released_at: $t, files: $f}' > out/version.json
+          cat out/version.json
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('app-v{0}', inputs.version) }}
+        run: |
+          ls -la out
+          if ! ls out/Taleem360-* >/dev/null 2>&1; then echo "::error::no build succeeded"; exit 1; fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --repo "$GITHUB_REPOSITORY" --clobber
+            exit 0
+          fi
+          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Taleem360 ${TAG#app-v}" \
+            --notes "Download the file for your computer or phone (or use the website's Download page):
+          - **Windows**: Taleem360-windows-setup.exe – run it; it adds Taleem360 to the Start menu and desktop (if SmartScreen warns: *More info ▸ Run anyway*). Portable: Taleem360-windows-x64.zip.
+          - **macOS**: Taleem360-macos.dmg – open it, drag *Taleem360* to Applications; the first time: System Settings ▸ Privacy & Security ▸ *Open Anyway*.
+          - **Linux**: Taleem360-linux-amd64.deb (Ubuntu/Debian: open it or \`sudo apt install ./Taleem360-linux-amd64.deb\`); other distributions: Taleem360-linux-x64.tar.gz.
+          - **Android**: Taleem360-android.apk – open it on the phone and allow *Install unknown apps* when asked.
+
+          The app opens the full Taleem360 website at **$SERVER**; the address can be changed with *App settings* on the sign-in page."
+        shell: bash

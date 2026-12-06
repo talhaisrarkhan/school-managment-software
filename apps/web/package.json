@@ -1,8 +1,8 @@
 {
-  "name": "@ilmora/web",
+  "name": "@taleem360/web",
   "version": "2.1.0",
   "private": true,
-  "description": "Ilmora Marketplace & Campus Management Web Portal (Next.js App Router)",
+  "description": "Taleem360 Marketplace & Campus Management Web Portal (Next.js App Router)",
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",

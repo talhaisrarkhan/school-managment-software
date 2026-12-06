@@ -1,4 +1,4 @@
-# Ilmora — Signing in
+# Taleem360 — Signing in
 
 Open **http://localhost:3000** after `npm start` (see [README.md](README.md)).
 

@@ -49,6 +49,6 @@ Public school objects also carry:
 | `logo_url`, `cover_image_url` | `https://` picture addresses (or `null`), normally on the school's own website |
 | `gallery` | Array of up to 12 `https://` picture addresses |
 | `source_url` | The official page a directory listing was made from |
-| `is_claimed` | `1` for schools on Ilmora; `0` for directory listings, which have no logins and accept no inquiries |
+| `is_claimed` | `1` for schools on Taleem360; `0` for directory listings, which have no logins and accept no inquiries |
 
 Superadmins set them in `createSchoolSchema` / `updateSchoolSchema`. Addresses must be `https://` without spaces, quotes or angle brackets.

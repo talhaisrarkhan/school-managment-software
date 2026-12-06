@@ -96,7 +96,7 @@ export function buildArchive(): { data: Buffer; files: number } {
 
 export function extractArchive(gz: Buffer, target = dataDir): number {
   const buf = zlib.gunzipSync(gz);
-  if (!buf.subarray(0, MAGIC.length).equals(MAGIC)) throw new Error('the cloud copy is not an Ilmora data file');
+  if (!buf.subarray(0, MAGIC.length).equals(MAGIC)) throw new Error('the cloud copy is not an Taleem360 data file');
   const entries: { rel: string; body: Buffer }[] = [];
   let at = MAGIC.length;
   while (at < buf.length) {

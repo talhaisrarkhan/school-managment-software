@@ -55,7 +55,7 @@ export default function SchoolProfile({ school }) {
               <Badge tone="primary">{school.type}</Badge>
               {school.is_featured ? <Badge tone="success">Featured</Badge> : null}
               {claimed ? (
-                <span className="sp-verified"><Icon name="checkcircle" size={14} /> On Ilmora</span>
+                <span className="sp-verified"><Icon name="checkcircle" size={14} /> On Taleem360</span>
               ) : (
                 <span className="sp-verified sp-listed"><Icon name="globe" size={14} /> Listed from official website</span>
               )}
@@ -115,7 +115,7 @@ export default function SchoolProfile({ school }) {
                 </>
               ) : (
                 <>
-                  <p className="muted small">This institution hasn't joined Ilmora yet, so contact its office directly for admissions, fees or a campus visit.</p>
+                  <p className="muted small">This institution hasn't joined Taleem360 yet, so contact its office directly for admissions, fees or a campus visit.</p>
                   {tel ? (
                     <a href={tel} className="btn btn-primary btn-lg btn-block"><Icon name="phone" /> Call the office</a>
                   ) : site ? (

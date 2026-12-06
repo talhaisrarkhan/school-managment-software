@@ -45,7 +45,7 @@ export default function SuperadminDashboard() {
         actions={(
           <div className="row">
             <Link href="/" className="btn btn-secondary"><Icon name="compass" /> Live Marketplace</Link>
-            <button type="button" className="btn btn-secondary" disabled={backingUp} onClick={() => runBackup(() => download('/admin/backup', `ilmora-backup-${today()}.db`), 'Platform backup downloaded. Keep it private: it holds every school\'s data.')}>
+            <button type="button" className="btn btn-secondary" disabled={backingUp} onClick={() => runBackup(() => download('/admin/backup', `taleem360-backup-${today()}.db`), 'Platform backup downloaded. Keep it private: it holds every school\'s data.')}>
               <Icon name="download" /> {backingUp ? 'Preparing…' : 'Backup'}
             </button>
             <button type="button" className="btn btn-primary" onClick={() => setAddOpen(true)}><Icon name="plus" /> Add School / Academy</button>
@@ -56,7 +56,7 @@ export default function SuperadminDashboard() {
       <div className="hero-card" style={{ marginBottom: 16 }}>
         <div className="row between" style={{ alignItems: 'flex-end', position: 'relative', zIndex: 1 }}>
           <div>
-            <span className="badge">Ilmora Platform HQ</span>
+            <span className="badge">Taleem360 Platform HQ</span>
             <h2 style={{ fontSize: 25, fontWeight: 800, marginTop: 10, letterSpacing: '-0.025em' }}>
               {s.pendingSchools ? `${s.pendingSchools} institution registration${s.pendingSchools === 1 ? '' : 's'} awaiting your approval` : 'All registration requests reviewed'}
             </h2>

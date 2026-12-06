@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ilmora-e2e-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'taleem360-e2e-'));
 process.env.DATA_DIR = dataDir;
 process.env.CORS_ORIGINS = 'http://localhost:3000';
 process.env.BOOTSTRAP_SUPERADMIN_USERNAME = 'root';

@@ -135,7 +135,7 @@ export class AdminService {
   createBackup(superadmin: AuthUser) {
     const dir = path.join(this.db.dataDir, 'backups');
     fs.mkdirSync(dir, { recursive: true });
-    const name = `ilmora-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.db`;
+    const name = `taleem360-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.db`;
     const file = path.join(dir, name);
     this.db.backupTo(file);
     this.db.audit(superadmin, 'backup', 'system', null, { file: name });

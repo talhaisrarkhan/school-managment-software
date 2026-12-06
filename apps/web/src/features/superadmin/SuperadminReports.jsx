@@ -32,7 +32,7 @@ export default function SuperadminReports() {
 
   function exportCityCsv() {
     downloadCsv(
-      `ilmora-city-report-${today()}.csv`,
+      `taleem360-city-report-${today()}.csv`,
       ['City', 'Province', 'Total Institutions', 'Approved', 'Pending', 'Suspended', 'Rejected', 'Schools', 'Academies', 'Colleges', 'Students', 'Staff', 'Inquiries'],
       cities.map((c) => [c.city, c.province, c.total, c.approved, c.pending, c.suspended, c.rejected, c.schools, c.academies, c.colleges, c.students, c.staff, c.inquiries]),
     );
@@ -40,7 +40,7 @@ export default function SuperadminReports() {
 
   function exportSchoolsCsv() {
     downloadCsv(
-      `ilmora-institutions-${today()}.csv`,
+      `taleem360-institutions-${today()}.csv`,
       ['ID', 'Institution', 'Type', 'City', 'Province', 'Status', 'Students', 'Staff', 'Inquiries', 'Website', 'Admin Username', 'Registered'],
       schools.map((r) => [r.id, r.name, r.type, r.city, r.province, r.status, r.student_count, r.staff_count, r.inquiry_count, r.website, r.admin_username, r.created_at]),
     );
@@ -110,7 +110,7 @@ export default function SuperadminReports() {
 
             <Card
               title="All Registered Institutions Ledger"
-              sub="Every institution on Ilmora with status and engagement metrics"
+              sub="Every institution on Taleem360 with status and engagement metrics"
               flush
               actions={(
                 <select className="input" style={{ width: 'auto', height: 34 }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filter report by status">
@@ -138,7 +138,7 @@ export default function SuperadminReports() {
       {data && (
         <div className="print-only">
           <DocPage
-            title="Ilmora Platform Analytics & City-Wise Report"
+            title="Taleem360 Platform Analytics & City-Wise Report"
             subtitle={`Generated on ${today()} · Total Institutions: ${s.totalSchools} (${s.approvedSchools} Approved, ${s.pendingSchools} Pending)`}
           >
             <h3 style={{ marginBottom: 8 }}>City-Wise Breakdown</h3>
