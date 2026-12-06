@@ -104,6 +104,8 @@ export class PayrollService {
 
   paySalary(p: Row, method: string, date: string, user: AuthUser, schoolId: number) {
     this.db.run("UPDATE payroll SET status = 'Paid', paid_on = ?, method = ? WHERE id = ? AND school_id = ?", date, method, p.id, schoolId);
+    // A zero net salary (no basic salary set, or fully deducted) is marked paid but books no expense.
+    if (!(Number(p.net) > 0)) return;
     const s = this.db.get('SELECT name, employee_no FROM staff WHERE id = ? AND school_id = ?', p.staff_id, schoolId);
     this.db.insert('expenses', {
       school_id: schoolId, voucher_no: `SAL-${p.month}-${s.employee_no}`, date, category: 'Salaries', description: `Salary ${p.month}`,
