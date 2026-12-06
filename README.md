@@ -192,6 +192,7 @@ API (`apps/api/.env`, see `.env.example`):
 | `DATA_DIR` | `apps/api/data` | Database, backups and secret key |
 | `JWT_SECRET` | generated in `DATA_DIR/.jwt-secret` | Token signing key. Set it explicitly in hosted deployments |
 | `TRUST_PROXY` | `loopback` | Proxies whose `X-Forwarded-For` is trusted (used for rate limits). Use `2` behind Vercel → Railway |
+| `BLOB_READ_WRITE_TOKEN` / `CLOUD_BACKUP_PATH` / `CLOUD_BACKUP_INTERVAL_SECONDS` | off / `ilmora/data.bin` / `120` | Keeps a copy of `DATA_DIR` in a private Vercel Blob store and restores it on an empty disk (Render free plan) |
 | `BOOTSTRAP_SUPERADMIN_USERNAME` / `_PASSWORD` / `_NAME` / `_EMAIL` | — | First superadmin, read by `npm run bootstrap`. Remove after first use |
 
 Web: `API_URL` (default `http://127.0.0.1:5050`) is where Next.js proxies `/api` and reads public school profiles for `/schools/[slug]`.

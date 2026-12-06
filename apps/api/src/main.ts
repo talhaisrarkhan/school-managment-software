@@ -1,14 +1,24 @@
 import { Logger } from '@nestjs/common';
 import os from 'node:os';
 import { createApp } from './app.factory.js';
+import { flushCloudBackup, restoreFromCloud, startCloudBackup } from './common/cloud-backup.js';
 import { DatabaseService } from './database/database.service.js';
 
 async function bootstrap() {
+  // Must run before the database is opened: on an empty disk it brings back the last cloud copy.
+  await restoreFromCloud();
   const { app, cfg } = await createApp();
   const logger = new Logger('Ilmora');
-  app.enableShutdownHooks();
+  app.enableShutdownHooks(['SIGINT']);
+  // Hosts stop the service with SIGTERM (sleep, redeploy): save the final state first.
+  process.once('SIGTERM', () => {
+    void flushCloudBackup()
+      .finally(() => app.close())
+      .finally(() => process.exit(0));
+  });
 
   await app.listen(cfg.port, cfg.host);
+  startCloudBackup();
 
   if (!app.get(DatabaseService).get('SELECT 1 FROM users LIMIT 1')) {
     logger.warn('Database is empty — run "npm run bootstrap" to create the initial Superadmin account.');

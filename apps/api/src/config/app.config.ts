@@ -29,8 +29,13 @@ function loadSecret(dataDir: string): string {
   return secret;
 }
 
+/** Folder holding the database and the signing secret (DATA_DIR, default apps/api/data). */
+export function resolveDataDir(): string {
+  return path.resolve(process.env.DATA_DIR || path.join(import.meta.dirname, '..', '..', 'data'));
+}
+
 export const appConfig = registerAs('app', (): AppConfig => {
-  const dataDir = path.resolve(process.env.DATA_DIR || path.join(import.meta.dirname, '..', '..', 'data'));
+  const dataDir = resolveDataDir();
   fs.mkdirSync(dataDir, { recursive: true });
   return {
     port: Number(process.env.PORT || 5050),

@@ -32,20 +32,20 @@ npm test          # builds the API, then runs the platform, workflows and securi
 - Copy the `apps/api/data/` folder (it includes `.jwt-secret`) while the API is stopped, or download a consistent copy with `GET /api/admin/backup` as the superadmin. School admins cannot download backups, because the file holds every school's data.
 - Keep backups private: they contain every school's data.
 
-## Hosted deployment (Vercel + Railway)
+## Hosted deployment (Vercel + Render)
 
-The web app runs on Vercel; the API and its SQLite database run on Railway from `apps/api/Dockerfile`.
+Live: website https://ilmora-schools.vercel.app (Vercel project `ilmora-schools`, root `apps/web`), API https://ilmora-api.onrender.com (Render Blueprint `render.yaml`).
 
-**API (Railway)**
+**API (Render)**
 
-1. New service from the repository, root directory `apps/api`, built with the Dockerfile.
-2. Attach a volume mounted at `/data` (the image sets `DATA_DIR=/data`). Without a volume every redeploy erases all data.
-3. Variables: `JWT_SECRET` (long random string), `TRUST_PROXY=2`, `CORS_ORIGINS=https://<your-vercel-domain>`, and for the first boot only `BOOTSTRAP_SUPERADMIN_USERNAME` / `BOOTSTRAP_SUPERADMIN_PASSWORD`. Railway provides `PORT`; the image listens on `0.0.0.0`.
-4. Generate a public domain, check `https://<railway-domain>/api/health`, sign in as the superadmin, then delete the two bootstrap variables.
+1. Render ▸ New ▸ Blueprint ▸ this repository. `render.yaml` creates the Docker web service `ilmora-api` from `apps/api/Dockerfile` (free plan).
+2. When prompted, enter `BOOTSTRAP_SUPERADMIN_PASSWORD` (first superadmin, username `superadmin`) and `BLOB_READ_WRITE_TOKEN`.
+3. The free plan has no disk: `DATA_DIR` is wiped when the service sleeps or redeploys. `BLOB_READ_WRITE_TOKEN` (a **private** Vercel Blob store, here `ilmora-data`) keeps a copy: the API restores it at start and uploads changes while running and on shutdown. If the restore fails the API refuses to start rather than start empty and overwrite the copy.
+4. Check `https://ilmora-api.onrender.com/api/health`, sign in, change the superadmin password, then delete `BOOTSTRAP_SUPERADMIN_PASSWORD`.
+5. For real schools use a paid plan with a disk mounted at `/data` (see the comment in `render.yaml`).
 
 **Web (Vercel)**
 
-1. Import the repository with root directory `apps/web`.
-2. Set `API_URL=https://<railway-domain>` **before** the first build: the `/api` rewrite is fixed at build time, so redeploy after changing it.
+`API_URL=https://ilmora-api.onrender.com` is set on the project. The `/api` rewrite is fixed at build time: redeploy after changing it (`vercel deploy --prod` in `apps/web`).
 
-Back up the volume regularly with `GET /api/admin/backup`; a single SQLite file suits one API instance only, so do not scale the service horizontally.
+The first request after the free API has slept takes up to a minute while Render starts it. Take regular backups with `GET /api/admin/backup`; one SQLite file suits a single API instance, so do not scale the service horizontally.

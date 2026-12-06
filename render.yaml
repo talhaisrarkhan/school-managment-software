@@ -1,0 +1,40 @@
+# Render Blueprint – the Ilmora API (NestJS + SQLite) as one Docker web service. The website is on Vercel,
+# which forwards /api/* here (apps/web/next.config.mjs, API_URL).
+#
+# FREE PLAN: no persistent disk. DATA_DIR is wiped whenever the service sleeps (~15 min without visitors) or
+# redeploys, UNLESS BLOB_READ_WRITE_TOKEN is set: then the API keeps a copy of DATA_DIR in a private Vercel Blob
+# store and restores it at start (apps/api/src/common/cloud-backup.ts).
+# For real data switch to   plan: starter   and add   disk: { name: ilmora-data, mountPath: /data, sizeGB: 5 }
+services:
+  - type: web
+    name: ilmora-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: ./apps/api
+    branch: main
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths: ['apps/api/**', 'render.yaml']
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /data
+      # Vercel (website) → Render: two proxy hops add X-Forwarded-For, so rate limits see each visitor's address.
+      - key: TRUST_PROXY
+        value: '2'
+      - key: CORS_ORIGINS
+        value: https://ilmora-schools.vercel.app
+      - key: JWT_SECRET
+        generateValue: true
+      # First superadmin, created at start only while none exists. Remove both after the first sign-in.
+      - key: BOOTSTRAP_SUPERADMIN_USERNAME
+        value: superadmin
+      - key: BOOTSTRAP_SUPERADMIN_PASSWORD
+        sync: false
+      # PRIVATE Vercel Blob store's read-write token: keeps schools and their data across restarts on the free plan.
+      - key: BLOB_READ_WRITE_TOKEN
+        sync: false
