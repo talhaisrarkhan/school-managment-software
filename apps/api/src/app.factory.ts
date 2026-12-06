@@ -16,8 +16,8 @@ export async function createApp(options: { logger?: false | Logger } = {}) {
   const cfg = app.get<ConfigType<typeof appConfig>>(appConfig.KEY);
 
   app.disable('x-powered-by');
-  // Trust X-Forwarded-For only from the local Next.js proxy, so per-IP limits see the real client.
-  app.set('trust proxy', 'loopback');
+  // Trust X-Forwarded-For only from known proxies (TRUST_PROXY), so per-IP limits see the real client.
+  app.set('trust proxy', cfg.trustProxy);
   app.useBodyParser('json', { limit: '2mb' });
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
   app.enableCors({

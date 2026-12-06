@@ -11,6 +11,8 @@ export interface AppConfig {
   jwtSecret: string;
   tokenTtl: string;
   corsOrigins: string[];
+  /** Express 'trust proxy' value: 'loopback' locally; a hop count (e.g. 2) behind Vercel → Railway. */
+  trustProxy: string | number;
   isProduction: boolean;
 }
 
@@ -38,6 +40,7 @@ export const appConfig = registerAs('app', (): AppConfig => {
     jwtSecret: loadSecret(dataDir),
     tokenTtl: process.env.TOKEN_TTL || '12h',
     corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:3000').split(',').map((s) => s.trim()).filter(Boolean),
+    trustProxy: /^\d+$/.test(process.env.TRUST_PROXY || '') ? Number(process.env.TRUST_PROXY) : process.env.TRUST_PROXY || 'loopback',
     isProduction: process.env.NODE_ENV === 'production',
   };
 });
