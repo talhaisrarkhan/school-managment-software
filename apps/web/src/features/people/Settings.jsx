@@ -165,7 +165,7 @@ export default function Settings() {
               <Card title="Backup">
                 <div className="row between">
                   <p className="muted" style={{ maxWidth: 520 }}>Download a complete copy of the database (students, fees, results, everything). Keep backups off this computer, e.g. on a USB drive or cloud storage.</p>
-                  <button type="button" className="btn btn-primary" disabled={backingUp} onClick={() => runBackup(() => download('/admin/backup', `taleem360-backup-${today()}.db`), 'Backup downloaded.')}>
+                  <button type="button" className="btn btn-primary" disabled={backingUp} onClick={() => runBackup(() => download('/admin/backup', `ilmora-backup-${today()}.db`), 'Backup downloaded.')}>
                     <Icon name="download" /> {backingUp ? 'Preparing…' : 'Download backup'}
                   </button>
                 </div>

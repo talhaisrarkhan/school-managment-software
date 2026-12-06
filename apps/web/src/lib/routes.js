@@ -2,18 +2,25 @@
 // rules up here (via <Screen path=…>), so access lives in one place. The API enforces the same
 // rules on the server; this table only decides what the UI offers.
 const M = ['admin', 'principal'];
+const SA = ['superadmin'];
 const STAFF = ['admin', 'principal', 'teacher', 'accountant', 'librarian', 'receptionist', 'transport', 'warden'];
 const FAMILY = ['student', 'parent'];
-const EVERYONE = [...STAFF, ...FAMILY];
+const EVERYONE = [...SA, ...STAFF, ...FAMILY];
 const STUDENT_VIEWERS = [...M, 'receptionist', 'accountant', 'teacher', 'transport', 'warden', 'librarian'];
 
-export const ROLE_GROUPS = { M, STAFF, FAMILY, EVERYONE };
+export const ROLE_GROUPS = { M, SA, STAFF, FAMILY, EVERYONE };
 
 /** path → { title, roles } */
 export const ROUTES = {
-  '/': { title: 'Dashboard', roles: EVERYONE },
+  '/dashboard': { title: 'Dashboard', roles: STAFF },
   '/account': { title: 'My account', roles: EVERYONE },
-  '/m/[res]': { title: 'Module', roles: STAFF },
+  '/m/[res]': { title: 'Module', roles: [...SA, ...STAFF] },
+  // superadmin platform
+  '/superadmin': { title: 'Superadmin Overview', roles: SA },
+  '/superadmin/schools': { title: 'Schools & Academies', roles: SA },
+  '/superadmin/reports': { title: 'Platform Reports', roles: SA },
+  '/superadmin/inquiries': { title: 'Marketplace Inquiries', roles: SA },
+  '/inquiries': { title: 'Marketplace Inquiries', roles: [...M, 'receptionist'] },
   // academics
   '/timetable': { title: 'Timetable', roles: [...M, 'teacher'] },
   '/me/timetable': { title: 'My timetable', roles: ['teacher'] },

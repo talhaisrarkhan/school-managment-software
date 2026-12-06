@@ -5,7 +5,7 @@
   position: relative; overflow: hidden; isolation: isolate;
   display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
   padding: calc(44px + var(--safe-top, 0px)) 56px 40px;
-  background: #fafafa;
+  background: var(--bg);
   border-right: 1px solid var(--border);
 }
 .login-brand::before {
@@ -38,7 +38,7 @@
   font-size: clamp(34px, 4vw, 52px); line-height: 1.08; letter-spacing: -0.035em;
   margin-top: 20px; max-width: 600px; animation: rise 0.7s 0.1s var(--ease-out) both;
 }
-.login-brand h1 strong { font-weight: 600; background: linear-gradient(100deg, var(--color-primary-700), #6c5ce7 60%, var(--color-primary-700)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.login-brand h1 strong { font-weight: 700; background: linear-gradient(100deg, var(--color-primary-800), #1b838a 60%, var(--color-gold-600)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .login-brand p.lead { color: var(--text-muted); font-size: 16px; font-weight: 300; line-height: 1.6; margin-top: 16px; max-width: 520px; animation: rise 0.7s 0.16s var(--ease-out) both; }
 
 .login-features { list-style: none; padding: 0; margin: 32px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 560px; }

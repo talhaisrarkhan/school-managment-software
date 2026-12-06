@@ -55,7 +55,7 @@ export const useAuth = () => useContext(AuthContext);
 export const MANAGEMENT = ['admin', 'principal'];
 export const isFamily = (role) => role === 'student' || role === 'parent';
 /** Home screen for a role. */
-export const homeFor = (role) => (isFamily(role) ? '/portal' : '/');
+export const homeFor = (role) => (role === 'superadmin' ? '/superadmin' : isFamily(role) ? '/portal' : '/dashboard');
 
 /** True when the signed-in role is one of the given roles. */
 export function useRole(...roles) {

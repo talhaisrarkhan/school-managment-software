@@ -81,7 +81,8 @@ function Events({ events }) {
 
 export default function Dashboard() {
   const { user, profile } = useAuth();
-  const { data, loading, error, reload } = useApi(['student', 'parent'].includes(user.role) ? null : '/dashboard');
+  const { data, loading, error, reload } = useApi(['student', 'parent', 'superadmin'].includes(user.role) ? null : '/dashboard');
+  if (user.role === 'superadmin') return <Redirect to="/superadmin" />;
   if (['student', 'parent'].includes(user.role)) return <Redirect to="/portal" />;
 
   const name = profile.staff?.name || user.full_name;

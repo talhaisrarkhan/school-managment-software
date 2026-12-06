@@ -7,7 +7,7 @@ import Icon from './Icon.jsx';
 import { tone as toneFor, initials } from '../lib/format.js';
 
 export function PageHeader({ title, subtitle, crumbs, actions, children }) {
-  useEffect(() => { document.title = `${title} · Taleem360`; }, [title]);
+  useEffect(() => { document.title = `${title} · Ilmora`; }, [title]);
   return (
     <div className="page-header">
       <div className="titles">

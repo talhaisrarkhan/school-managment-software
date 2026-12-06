@@ -31,7 +31,7 @@ function downloadCsv(rows, type) {
   const esc = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
   const csv = [['Name', 'Role', 'Username', 'Password'], ...rows.map((r) => [r.name, ROLE_LABEL[r.role] || r.role, r.username, r.password])].map((r) => r.map(esc).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: `taleem360-${type}-logins-${today()}.csv` });
+  const a = Object.assign(document.createElement('a'), { href: url, download: `ilmora-${type}-logins-${today()}.csv` });
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
@@ -110,7 +110,7 @@ export default function Users() {
               <thead><tr><th>#</th><th>Name</th><th>Role</th><th>Username</th><th>Password</th></tr></thead>
               <tbody>{created.rows.map((r, i) => <tr key={r.username}><td>{i + 1}</td><td>{r.name}</td><td>{ROLE_LABEL[r.role] || r.role}</td><td>{r.username}</td><td>{r.password}</td></tr>)}</tbody>
             </table>
-            <p style={{ marginTop: 10, fontSize: 11 }}>Sign in on the school portal or the Taleem360 app and change the password after the first sign-in.</p>
+            <p style={{ marginTop: 10, fontSize: 11 }}>Sign in on the school portal or the Ilmora app and change the password after the first sign-in.</p>
           </DocPage>
         </div>
       )}

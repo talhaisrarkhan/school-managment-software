@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useAuth } from '../lib/auth.jsx';
 import { get, isNative, serverUrl, setServerUrl } from '../lib/api.js';
 import Icon from '../components/Icon.jsx';
 import { Field, ErrorBox, Modal } from '../components/ui.jsx';
 
 const DEMO = [
-  ['admin', 'Admin@123', 'Administrator'],
+  ['superadmin', 'Super@123', 'Platform Superadmin'],
+  ['admin', 'Admin@123', 'School Admin'],
   ['principal', 'Principal@123', 'Principal'],
   ['teacher', 'Teacher@123', 'Teacher'],
   ['accountant', 'Accounts@123', 'Accountant'],
@@ -19,8 +21,8 @@ const DEMO = [
   ['student', 'Student@123', 'Student'],
 ];
 
-const FEATURES = ['Admissions & student records', 'Attendance with SMS alerts', 'Exams, results & DMC', 'Fee challans & 1Bill / Kuickpay',
-  'Payroll with EOBI & tax', 'Library, transport & hostel', 'Parent & student portal', 'iOS & Android apps'];
+const FEATURES = ['City-wise School Marketplace', 'Superadmin Approval & Analytics', 'Admissions & Student Records', 'Attendance with SMS Alerts',
+  'IBCC / BISE / HEC Exams', 'Fee Challans & 1Bill / Kuickpay', 'Payroll with EOBI & Tax', 'Parent & Student Portal'];
 
 export function ServerSettings({ onClose }) {
   const [url, setUrl] = useState(serverUrl());
@@ -59,7 +61,7 @@ export default function Login() {
   const [serverOpen, setServerOpen] = useState(false);
 
   useEffect(() => {
-    document.title = 'Sign in · Taleem360';
+    document.title = 'Sign in · Ilmora';
     get('/public/school').then(setSchool).catch((e) => setError(e));
   }, []);
 
@@ -78,16 +80,20 @@ export default function Login() {
           <div className="login-logo">
             <img src="/icon.svg" alt="" width="46" height="46" />
             <div>
-              <div className="name">Taleem<span>360</span></div>
-              <div className="sub">School &amp; College Management</div>
+              <div className="name">Ilm<span>ora</span></div>
+              <div className="sub">School Marketplace &amp; Campus OS</div>
             </div>
           </div>
-          <div className="login-eyebrow"><i /> {school?.school_name || 'Campus portal'}</div>
-          <h1>One <strong>calm, connected</strong> system for your whole campus</h1>
-          <p className="lead">{school?.tagline ? `${school.tagline}. ` : ''}Admissions, attendance, exams, fees, payroll and parent communication — built for Pakistani schools and colleges.</p>
+          <div className="login-eyebrow"><i /> {school?.school_name || 'Ilmora Platform'}</div>
+          <h1>One <strong>calm, connected</strong> system for every school &amp; academy</h1>
+          <p className="lead">City-wise institutional discovery for families, paired with admissions, attendance, exams, fees, payroll, and Superadmin governance.</p>
           <ul className="login-features">
             {FEATURES.map((f, i) => <li key={f} style={{ animationDelay: `${0.2 + i * 0.04}s` }}><Icon name="checkcircle" /> {f}</li>)}
           </ul>
+          <div className="row" style={{ marginTop: 22 }}>
+            <Link href="/" className="btn btn-secondary"><Icon name="compass" /> Browse Marketplace</Link>
+            <Link href="/signup" className="btn btn-soft"><Icon name="building" /> Register Your School</Link>
+          </div>
         </div>
         <div className="foot">
           {school ? [school.address, school.city].filter(Boolean).join(', ') : ''}{school?.phone ? ` · ${school.phone}` : ''}
@@ -131,7 +137,11 @@ export default function Login() {
               <Icon name="server" /> Server: {serverUrl()}
             </button>
           )}
-          <p className="small muted" style={{ marginTop: 20 }}>Forgot your password? Ask the school administrator to reset it.</p>
+          <div className="row between" style={{ marginTop: 18 }}>
+            <Link href="/signup" className="small" style={{ fontWeight: 600 }}>New school? Request registration →</Link>
+            <Link href="/" className="small muted">Marketplace</Link>
+          </div>
+          <p className="small muted" style={{ marginTop: 10 }}>Forgot your password? Ask your administrator or platform superadmin to reset it.</p>
         </div>
       </section>
       {serverOpen && <ServerSettings onClose={() => setServerOpen(false)} />}

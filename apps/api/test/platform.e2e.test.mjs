@@ -178,6 +178,24 @@ describe('tenant isolation', () => {
   });
 });
 
+describe('school settings', () => {
+  test('profile changes appear on the marketplace listing of that school only', async () => {
+    const r = await call('PUT', '/api/settings', { token: tokens.a, body: { tagline: 'Learning with joy', website: 'newsite.example.pk' } });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const list = (await call('GET', '/api/public/marketplace')).body.schools;
+    const a = list.find((s) => s.name === 'Test School A');
+    const b = list.find((s) => s.name === 'Test School B');
+    assert.equal(a.tagline, 'Learning with joy');
+    assert.equal(a.website, 'https://newsite.example.pk');
+    assert.notEqual(b.tagline, 'Learning with joy');
+  });
+
+  test('a script URL is refused as the website', async () => {
+    const r = await call('PUT', '/api/settings', { token: tokens.a, body: { website: 'javascript:alert(1)' } });
+    assert.equal(r.status, 400);
+  });
+});
+
 describe('superadmin authorization', () => {
   test('school users and visitors cannot reach superadmin endpoints', async () => {
     assert.equal((await call('GET', '/api/superadmin/dashboard')).status, 401);

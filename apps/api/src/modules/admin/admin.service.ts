@@ -61,7 +61,13 @@ export class AdminService {
       const schoolUpdates: Row = {};
       for (const k of SETTING_KEYS) {
         if (k in body) {
-          const val = String(body[k] ?? '').slice(0, k === 'income_tax_slabs' ? 4000 : 500);
+          let val = String(body[k] ?? '').trim().slice(0, k === 'income_tax_slabs' ? 4000 : 500);
+          if (k === 'website' && val) {
+            // Shown as a link on the public marketplace: only plain http(s) URLs are accepted.
+            if (/^(javascript|data|vbscript|file):/i.test(val.replace(/\s/g, ''))) throw bad('Enter a valid website address.', { website: 'Invalid URL' });
+            if (!/^https?:\/\//i.test(val)) val = `https://${val}`;
+            if (!/^https?:\/\/[^\s"'<>]+$/i.test(val)) throw bad('Enter a valid website address.', { website: 'Invalid URL' });
+          }
           this.db.setSetting(k, val, sid);
           if (SYNC_TO_SCHOOL[k]) schoolUpdates[SYNC_TO_SCHOOL[k]] = val || null;
         }

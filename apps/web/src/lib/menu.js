@@ -6,8 +6,17 @@ const I = (label, to, icon, roles) => ({ label, to, icon, roles });
 
 const ALL = [
   G('', [
-    I('Dashboard', '/', 'dashboard', ['admin', 'principal', 'teacher', 'accountant', 'librarian', 'receptionist', 'transport', 'warden']),
+    I('Overview & Analytics', '/superadmin', 'dashboard', ['superadmin']),
+    I('Schools & Approvals', '/superadmin/schools', 'building', ['superadmin']),
+    I('Platform Reports', '/superadmin/reports', 'chart', ['superadmin']),
+    I('Marketplace Inquiries', '/superadmin/inquiries', 'inbox', ['superadmin']),
+    I('Audit Log', '/m/audit_log', 'shield', ['superadmin']),
+    I('Dashboard', '/dashboard', 'dashboard', ['admin', 'principal', 'teacher', 'accountant', 'librarian', 'receptionist', 'transport', 'warden']),
     I('My Portal', '/portal', 'home', ['student', 'parent']),
+  ]),
+  G('Marketplace', [
+    I('Browse Directory', '/', 'compass', ['superadmin', 'admin', 'principal', 'teacher', 'accountant', 'librarian', 'receptionist', 'transport', 'warden', 'student', 'parent']),
+    I('School Inquiries', '/inquiries', 'inbox', [...M, 'receptionist']),
   ]),
   G('Front Office', [
     I('Admission Enquiries', '/m/enquiries', 'enquiry', [...M, 'receptionist']),
@@ -109,14 +118,17 @@ export function menuFor(role) {
 
 /** Bottom tab bar on phones. */
 export function tabsFor(role) {
+  if (role === 'superadmin') {
+    return [I('Overview', '/superadmin', 'dashboard'), I('Schools', '/superadmin/schools', 'building'), I('Reports', '/superadmin/reports', 'chart'), I('Inquiries', '/superadmin/inquiries', 'inbox'), I('Market', '/', 'compass')];
+  }
   if (role === 'student' || role === 'parent') {
     return [I('Home', '/portal', 'home'), I('Attendance', '/portal/attendance', 'attendance'), I('Results', '/portal/results', 'award'), I('Fees', '/portal/fees', 'wallet'), I('Notices', '/notices', 'megaphone')];
   }
   if (role === 'teacher') {
-    return [I('Home', '/', 'dashboard'), I('Attendance', '/attendance', 'attendance'), I('Marks', '/exams/marks', 'pencil'), I('Timetable', '/me/timetable', 'timetable'), I('Notices', '/notices', 'megaphone')];
+    return [I('Home', '/dashboard', 'dashboard'), I('Attendance', '/attendance', 'attendance'), I('Marks', '/exams/marks', 'pencil'), I('Timetable', '/me/timetable', 'timetable'), I('Notices', '/notices', 'megaphone')];
   }
   if (role === 'accountant') {
-    return [I('Home', '/', 'dashboard'), I('Collect', '/fees/challans', 'wallet'), I('Defaulters', '/fees/defaulters', 'alert'), I('Payroll', '/payroll', 'card'), I('Reports', '/reports', 'chart')];
+    return [I('Home', '/dashboard', 'dashboard'), I('Collect', '/fees/challans', 'wallet'), I('Defaulters', '/fees/defaulters', 'alert'), I('Payroll', '/payroll', 'card'), I('Reports', '/reports', 'chart')];
   }
-  return [I('Home', '/', 'dashboard'), I('Students', '/students', 'students'), I('Notices', '/notices', 'megaphone'), I('Account', '/account', 'user')];
+  return [I('Home', '/dashboard', 'dashboard'), I('Students', '/students', 'students'), I('Notices', '/notices', 'megaphone'), I('Account', '/account', 'user')];
 }

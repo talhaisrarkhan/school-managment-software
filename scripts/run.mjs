@@ -26,4 +26,4 @@ for (const [name, dir, color] of apps) {
 
 process.on('SIGINT', () => stopAll(0));
 process.on('SIGTERM', () => stopAll(0));
-console.log(`Taleem360 ${mode}: web http://localhost:3000  ·  api http://127.0.0.1:5050/api`);
+console.log(`Ilmora ${mode}: web http://localhost:3000  ·  api http://127.0.0.1:5050/api`);

@@ -40,6 +40,7 @@ export const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 export const initials = (name = '') => name.replace(/^(Prof\.|Dr\.|Mr\.|Ms\.|Mrs\.|Hafiz|Hafiza|Qari)\s+/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
 export const ROLE_LABEL = {
+  superadmin: 'Superadmin',
   admin: 'Administrator', principal: 'Principal', teacher: 'Teacher', accountant: 'Accountant', librarian: 'Librarian',
   receptionist: 'Front Office', transport: 'Transport Manager', warden: 'Hostel Warden', student: 'Student', parent: 'Parent',
 };
@@ -48,8 +49,8 @@ export const ROLE_LABEL = {
 export function tone(status) {
   const s = String(status ?? '');
   if (['Paid', 'Active', 'Approved', 'Resolved', 'Returned', 'Pass', 'P', 'Admitted', 'Sent (simulated)', 'Published', 'Yes'].includes(s)) return 'success';
-  if (['Unpaid', 'Absent', 'A', 'Rejected', 'Open', 'Lost', 'Terminated', 'Struck Off', 'Not Interested', 'Overdue'].includes(s) || s.startsWith('Fail')) return 'danger';
-  if (['Partial', 'Pending', 'In Progress', 'Lt', 'Follow-up', 'On Leave', 'In Workshop', 'Issued', 'Test Scheduled', 'Draft'].includes(s)) return 'warning';
+  if (['Unpaid', 'Absent', 'A', 'Rejected', 'Suspended', 'Open', 'Lost', 'Terminated', 'Struck Off', 'Not Interested', 'Overdue'].includes(s) || s.startsWith('Fail')) return 'danger';
+  if (['Partial', 'Pending', 'In Progress', 'Contacted', 'Lt', 'Follow-up', 'On Leave', 'In Workshop', 'Issued', 'Test Scheduled', 'Draft'].includes(s)) return 'warning';
   if (['L', 'New', 'Holiday'].includes(s)) return 'info';
   return 'neutral';
 }

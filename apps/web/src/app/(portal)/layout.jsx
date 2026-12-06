@@ -14,7 +14,7 @@ export default function PortalLayout({ children }) {
 
   useEffect(() => {
     if (status === 'anonymous') {
-      const next = pathname && pathname !== '/' ? `?next=${encodeURIComponent(pathname)}` : '';
+      const next = pathname && pathname !== '/dashboard' ? `?next=${encodeURIComponent(pathname)}` : '';
       router.replace(`/login${next}`);
     }
   }, [status, pathname, router]);

@@ -1,13 +1,12 @@
 {
-  "name": "taleem360",
-  "version": "2.0.0",
+  "name": "ilmora",
+  "version": "2.1.0",
   "private": true,
-  "description": "Taleem360 - School & College Management System (NestJS API + Next.js web portal)",
+  "description": "Ilmora - Dual-Nature School & Academy Marketplace and Campus Management System (NestJS API + Next.js Web)",
   "scripts": {
-    "setup": "npm install --prefix apps/api && npm install --prefix apps/web && npm run build && npm run seed",
+    "setup": "npm install --prefix apps/api && npm install --prefix apps/web && npm run build && npm run bootstrap",
     "build": "npm run build --prefix apps/api && npm run build --prefix apps/web",
-    "seed": "npm run seed --prefix apps/api",
-    "reset-demo": "npm run reset-demo --prefix apps/api",
+    "bootstrap": "npm run bootstrap --prefix apps/api",
     "dev": "node scripts/run.mjs dev",
     "start": "node scripts/run.mjs start",
     "start:lan": "node scripts/run.mjs start --lan",

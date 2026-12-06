@@ -11,7 +11,7 @@ import QuickSearch from './QuickSearch';
 import { Avatar } from './ui';
 
 // Links that should only light up on an exact match (their sub-paths are separate menu items).
-const EXACT = new Set(['/', '/portal', '/students', '/attendance', '/leaves']);
+const EXACT = new Set(['/', '/dashboard', '/superadmin', '/portal', '/students', '/attendance', '/leaves']);
 const isActive = (pathname, to) => (EXACT.has(to) ? pathname === to : pathname === to || pathname.startsWith(`${to}/`));
 
 /** Keeps the menu usable if one screen fails to render; resets when the user navigates. */
@@ -79,7 +79,7 @@ export default function AppShell({ children }) {
         <Link href={homeFor(user.role)} className="sidebar-brand">
           <img src="/icon.svg" alt="" width="38" height="38" />
           <div style={{ minWidth: 0 }}>
-            <div className="brand-name">Taleem<span>360</span></div>
+            <div className="brand-name">Ilm<span>ora</span></div>
             <div className="school" title={school.school_name}>{school.school_name}</div>
           </div>
         </Link>

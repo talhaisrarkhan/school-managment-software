@@ -1,13 +1,13 @@
 {
-  "name": "Taleem360 — School & College Management",
-  "short_name": "Taleem360",
-  "description": "Admissions, attendance, exams, fees, payroll and parent portal for Pakistani schools and colleges.",
+  "name": "Ilmora — School Marketplace & Campus OS",
+  "short_name": "Ilmora",
+  "description": "Discover verified schools and academies by city, and run every campus from admissions to fees and parent portals.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#eef3fb",
-  "theme_color": "#0e2c80",
+  "background_color": "#f6f7f3",
+  "theme_color": "#0f5257",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

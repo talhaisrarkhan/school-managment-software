@@ -113,7 +113,7 @@ function Success({ result, onAnother }) {
                 <thead><tr><th>For</th><th>Username</th><th>Password</th></tr></thead>
                 <tbody>{result.logins.map((l) => <tr key={l.username}><td>{l.role}</td><td>{l.username}</td><td>{l.password}</td></tr>)}</tbody>
               </table>
-              <p style={{ marginTop: 6, fontSize: 11 }}>Sign in on the school website or the Taleem360 app. Please change the password after the first sign-in.</p>
+              <p style={{ marginTop: 6, fontSize: 11 }}>Sign in on the school website or the Ilmora app. Please change the password after the first sign-in.</p>
             </>
           )}
           <Signatures items={['Parent / guardian', 'Admission office', 'Principal']} />
