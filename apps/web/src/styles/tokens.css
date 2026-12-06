@@ -1,100 +1,193 @@
 /*
- * Ilmora design tokens.
- * Academic Editorial + Civic Precision: warm alabaster surfaces, deep emerald-teal primary,
- * citron-lime kinetic accent, saffron-amber highlights, tactile crisp borders and diffuse depth.
+ * Ilmora design tokens — Crimson Noir.
+ * Near-black warm surfaces, white type, one crimson accent (#EA2845), teal for data, Manrope + Geist Mono.
+ * The --cn-* tokens are the design system; the older semantic names below are mapped onto them so every
+ * component (and inline style) follows one palette.
  */
 :root {
-  /* emerald-teal (primary) */
-  --color-primary-950: #041b1e;
-  --color-primary-900: #072c31;
-  --color-primary-800: #0b4146;
-  --color-primary-700: #0f5257;
-  --color-primary-600: #14696f;
-  --color-primary-500: #1b838a;
-  --color-primary-400: #3aa3aa;
-  --color-primary-300: #7cc4c8;
-  --color-primary-200: #b5e0e2;
-  --color-primary-100: #dcf1f1;
-  --color-primary-50: #eff8f8;
+  color-scheme: dark;
 
-  /* citron-lime (accent, success) */
-  --lime: #c4f849;
-  --lime-glow: #94e22b;
-  --on-lime: #112403;
-  --color-accent-800: #264809;
-  --color-accent-700: #38660c;
-  --color-accent-600: #4c8211;
-  --color-accent-500: #7ec218;
-  --color-accent-400: #aee944;
-  --color-accent-200: #d9f99d;
-  --color-accent-100: #edfcd2;
-  --color-accent-50: #f6fee8;
+  /* ---------- Crimson Noir: surfaces ---------- */
+  --cn-bg: #050303;
+  --cn-surface-1: #0e0e0e;
+  --cn-surface-2: #111111;
+  --cn-surface-3: #181818;
+  --cn-surface-4: #1a1a1a;
+  --cn-surface-5: #1e1d1d;
+  --cn-surface-6: #202020;
+  --cn-surface-7: #262626;
+  --cn-surface-btn: #4e4e4e;
 
-  --color-gold-600: #b45309;
-  --color-gold-500: #e59a19;
-  --color-gold-100: #fef3c7;
+  /* text */
+  --cn-text: #ffffff;
+  --cn-text-75: rgba(255, 255, 255, 0.75);
+  --cn-text-50: rgba(255, 255, 255, 0.5);
+  --cn-text-muted: #9b9a9a;
+  --cn-text-dim: #5a5a5a;
+  --cn-text-ghost: #3a3a3a;
 
-  --color-danger-700: #b42318;
-  --color-danger-600: #d92d20;
-  --color-danger-100: #fee4e2;
-  --color-danger-50: #fef3f2;
-  --color-warning-700: #b54708;
-  --color-warning-100: #fef0c7;
-  --color-info-700: #0b4146;
-  --color-info-100: #dcf1f1;
+  /* crimson */
+  --cn-red: #ea2845;
+  --cn-red-600: #c81e3a;
+  --cn-red-deep: #780f20;
+  --cn-red-light: #ff6b81;
+  --cn-wine-1: #4e242a;
+  --cn-wine-2: #44161e;
+  --cn-red-soft: rgba(234, 40, 69, 0.15);
+  --cn-red-border: rgba(234, 40, 69, 0.45);
+  --cn-teal: #3fb9a5;
+  --cn-amber: #ffa657;
 
-  /* warm slate-stone neutrals */
-  --color-neutral-900: #101718;
-  --color-neutral-800: #212b2d;
-  --color-neutral-700: #374345;
-  --color-neutral-600: #4e5b5d;
-  --color-neutral-500: #667375;
-  --color-neutral-400: #99a3a4;
-  --color-neutral-300: #cfd4d0;
-  --color-neutral-200: #e3e6e0;
-  --color-neutral-100: #eef0ea;
-  --color-neutral-50: #f6f7f3;
+  /* lines */
+  --cn-line-05: rgba(255, 255, 255, 0.05);
+  --cn-line-10: rgba(255, 255, 255, 0.1);
+  --cn-line-12: rgba(255, 255, 255, 0.12);
+  --cn-line-15: rgba(255, 255, 255, 0.15);
+  --cn-line-20: rgba(255, 255, 255, 0.2);
+  --cn-line-25: rgba(255, 255, 255, 0.25);
 
-  /* chart series (fixed order, colour-blind friendly) */
-  --series-1: #0f5257;
-  --series-2: #e59a19;
-  --series-3: #1b838a;
+  /* gradients */
+  --cn-grad-hero:
+    radial-gradient(120% 90% at 0% 0%, #c81e3a 0%, rgba(120, 15, 32, 0.85) 30%, transparent 60%),
+    radial-gradient(90% 80% at 100% 100%, #8e1428 0%, rgba(120, 15, 32, 0.6) 35%, transparent 70%),
+    linear-gradient(90deg, #050303 0%, #780f20 50%, #050303 100%);
+  --cn-grad-band: linear-gradient(to right in oklab, #050303 0%, #780f20 50%, #050303 100%);
+  --cn-grad-wine: linear-gradient(135deg, #4e242a 0%, #44161e 100%);
+  --cn-grad-crimson-panel: radial-gradient(circle at 50% 40%, #e8889a 0%, #c2354e 30%, #8e1428 100%);
+  --cn-grad-steel-panel: radial-gradient(circle at 50% 30%, #9a9a9a 0%, #4a4a4a 45%, #1a1a1a 100%);
+  --cn-grad-card: linear-gradient(#1b1a1a, #0e0e0e);
+  --cn-grad-widget: linear-gradient(#161414, #100e0e);
+  --cn-grad-glass: linear-gradient(to top, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 100%);
+  --cn-grad-text-fade: linear-gradient(to right in oklab, #fff 0%, rgba(255, 255, 255, 0.5) 100%);
+  --cn-grad-spotlight: radial-gradient(circle at 50% 60%, #fff, transparent 30%);
 
-  --bg: #f6f7f3;
-  --surface: #ffffff;
-  --surface-muted: #f9faf6;
-  --surface-sunken: var(--color-neutral-100);
-  --text: var(--color-neutral-900);
-  --text-soft: var(--color-neutral-700);
-  --text-muted: var(--color-neutral-500);
-  --border: #e5e8e0;
-  --border-strong: #d2d7cc;
-  --focus: var(--color-primary-600);
+  /* type */
+  --cn-font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --cn-font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --cn-tracking-tight: -0.02em;
+  --cn-tracking-eyebrow: 1.2px;
 
-  --navy-gradient: linear-gradient(135deg, #062529 0%, #0d464b 54%, #15666b 100%);
-  --green-gradient: linear-gradient(135deg, #f5fde6 0%, #e4f8bc 100%);
-  --glow-gradient: linear-gradient(115deg, rgba(196, 248, 73, 0.28) -2%, rgba(15, 82, 87, 0.24) 98%);
-  --dots: radial-gradient(rgba(16, 23, 24, 0.11) 1px, transparent 1.2px);
+  /* layout */
+  --cn-section-y: clamp(96px, 14vw, 200px);
+  --cn-container: 1040px;
+  --cn-container-wide: 1490px;
+  --cn-gutter: clamp(16px, 2.2vw, 32px);
+
+  /* radius */
+  --cn-r-xs: 4px;
+  --cn-r-sm: 6px;
+  --cn-r-md: 12px;
+  --cn-r-lg: 20px;
+  --cn-r-xl: 24px;
+  --cn-r-2xl: 32px;
+  --cn-r-3xl: 60px;
+
+  /* shadow */
+  --cn-shadow-sm: 0 4px 10px 0 rgba(0, 0, 0, 0.2);
+  --cn-shadow-panel: 0 40px 80px -20px rgba(0, 0, 0, 0.8);
+
+  /* motion */
+  --cn-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --cn-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --cn-dur-instant: 100ms;
+  --cn-dur-fast: 150ms;
+  --cn-dur-base: 300ms;
+  --cn-dur-slow: 500ms;
+  --cn-dur-slower: 600ms;
+  --cn-dur-reveal: 900ms;
+
+  /* ---------- semantic names used across the app ---------- */
+  /* "primary" = crimson. 50–300 are translucent tints for dark backgrounds; 400+ solid; 700–950 readable on dark. */
+  --color-primary-950: #ffe3e8;
+  --color-primary-900: #ffc2cc;
+  --color-primary-800: #ff8fa0;
+  --color-primary-700: #ff6b81;
+  --color-primary-600: #ea2845;
+  --color-primary-500: #ea2845;
+  --color-primary-400: #f0566d;
+  --color-primary-300: rgba(234, 40, 69, 0.45);
+  --color-primary-200: rgba(234, 40, 69, 0.3);
+  --color-primary-100: rgba(234, 40, 69, 0.18);
+  --color-primary-50: rgba(234, 40, 69, 0.1);
+
+  /* "accent / success" = teal */
+  --lime: #ea2845;
+  --lime-glow: #ea2845;
+  --on-lime: #ffffff;
+  --color-accent-800: #a6ece0;
+  --color-accent-700: #6fd8c6;
+  --color-accent-600: #3fb9a5;
+  --color-accent-500: #3fb9a5;
+  --color-accent-400: #5cc9b6;
+  --color-accent-200: rgba(63, 185, 165, 0.35);
+  --color-accent-100: rgba(63, 185, 165, 0.16);
+  --color-accent-50: rgba(63, 185, 165, 0.08);
+
+  --color-gold-600: #ffa657;
+  --color-gold-500: #ffa657;
+  --color-gold-100: rgba(255, 166, 87, 0.16);
+
+  --color-danger-700: #ff6b81;
+  --color-danger-600: #ea2845;
+  --color-danger-100: rgba(234, 40, 69, 0.3);
+  --color-danger-50: rgba(234, 40, 69, 0.12);
+  --color-warning-700: #ffb877;
+  --color-warning-100: rgba(255, 166, 87, 0.16);
+  --color-info-700: #ff8fa0;
+  --color-info-100: rgba(234, 40, 69, 0.12);
+
+  /* neutrals, dark to light */
+  --color-neutral-900: #ffffff;
+  --color-neutral-800: #ededed;
+  --color-neutral-700: rgba(255, 255, 255, 0.75);
+  --color-neutral-600: #b5b4b4;
+  --color-neutral-500: #9b9a9a;
+  --color-neutral-400: #6f6e6e;
+  --color-neutral-300: #3a3a3a;
+  --color-neutral-200: #262626;
+  --color-neutral-100: #1a1a1a;
+  --color-neutral-50: #131212;
+
+  /* chart series: crimson, grey, teal */
+  --series-1: #ea2845;
+  --series-2: #6f6e6e;
+  --series-3: #3fb9a5;
+
+  --bg: var(--cn-bg);
+  --surface: #121010;
+  --surface-muted: #0e0d0d;
+  --surface-sunken: #0a0808;
+  --text: var(--cn-text);
+  --text-soft: var(--cn-text-75);
+  --text-muted: var(--cn-text-muted);
+  --border: var(--cn-line-10);
+  --border-strong: var(--cn-line-15);
+  --focus: var(--cn-red);
+
+  --navy-gradient: var(--cn-grad-hero);
+  --green-gradient: var(--cn-grad-wine);
+  --glow-gradient: radial-gradient(circle, rgba(200, 30, 58, 0.55), transparent 70%);
+  --dots: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1.2px);
 
   --radius-sm: 10px;
-  --radius: 14px;
-  --radius-lg: 22px;
+  --radius: 12px;
+  --radius-lg: 20px;
   --radius-pill: 999px;
-  --shadow-sm: 0 1px 2px rgba(16, 23, 24, 0.04), 0 8px 20px -14px rgba(16, 23, 24, 0.1);
-  --shadow: 0 2px 10px -2px rgba(16, 23, 24, 0.04), 0 14px 40px -18px rgba(15, 82, 87, 0.09);
-  --shadow-hover: 0 18px 44px -18px rgba(15, 82, 87, 0.22), 0 2px 6px rgba(16, 23, 24, 0.05);
-  --shadow-lg: 0 28px 64px -22px rgba(6, 37, 41, 0.34);
-  --ring: 0 0 0 4px rgba(15, 82, 87, 0.14);
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-hover: 0 20px 40px -24px rgba(0, 0, 0, 0.9);
+  --shadow-lg: var(--cn-shadow-panel);
+  --ring: 0 0 0 3px var(--cn-red-soft);
 
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-swift: cubic-bezier(0.65, 0.72, 0, 1);
+  --ease-out: var(--cn-ease-out);
+  --ease-spring: var(--cn-ease);
+  --ease-swift: var(--cn-ease);
 
-  --font: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font: var(--cn-font-sans);
+  --font-display: var(--cn-font-sans);
+  --font-code: var(--cn-font-mono);
   --font-urdu: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Geeza Pro', 'Noto Naskh Arabic', serif;
-  --sidebar-w: 274px;
+  --sidebar-w: 260px;
   --topbar-h: 64px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);

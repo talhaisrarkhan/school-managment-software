@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { post } from '../lib/api.js';
 import { Badge, Card, ErrorBox, Field, useUi } from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
+import MarketNav, { MarketFooter } from './marketplace/MarketNav.jsx';
 
 const TYPES = ['School', 'Academy', 'College', 'School & College', 'Coaching Center'];
 const PROVINCES = ['Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'Balochistan', 'Islamabad (ICT)', 'Gilgit-Baltistan', 'Azad Kashmir'];
 const CITIES = ['Lahore', 'Karachi', 'Islamabad', 'Rawalpindi', 'Faisalabad', 'Multan', 'Peshawar', 'Quetta', 'Gujranwala', 'Sialkot', 'Bahawalpur', 'Abbottabad', 'Hyderabad'];
-const COLORS = ['#0f5257', '#1d4ed8', '#065f46', '#7c2d12', '#b45309', '#4338ca', '#115e59'];
+const COLORS = ['#ea2845', '#780f20', '#4e242a', '#3fb9a5', '#ffa657', '#262626', '#9b9a9a'];
 
 export default function SchoolSignup() {
   const { toast } = useUi();
@@ -33,7 +34,7 @@ export default function SchoolSignup() {
     staff_count: '',
     tagline: '',
     description: '',
-    logo_color: '#0f5257',
+    logo_color: '#780f20',
     admin_name: '',
     admin_username: '',
     admin_phone: '',
@@ -82,26 +83,13 @@ export default function SchoolSignup() {
 
   return (
     <div className="mkt-page">
-      <div className="mkt-nav-wrap">
-        <header className="mkt-nav">
-          <Link href="/" className="mkt-brand">
-            <img src="/icon.svg" alt="" width="40" height="40" />
-            <div>
-              <div className="mkt-brand-name">Ilm<span>ora</span></div>
-              <div className="mkt-brand-tag">School Marketplace &amp; Campus OS</div>
-            </div>
-          </Link>
-          <div className="mkt-nav-actions">
-            <Link href="/" className="btn btn-ghost btn-sm"><Icon name="compass" /> Marketplace</Link>
-            <Link href="/login" className="btn btn-primary btn-sm"><Icon name="key" /> Sign In</Link>
-          </div>
-        </header>
-      </div>
+      <MarketNav links={[['/', 'Marketplace'], ['/login', 'Sign in']]} />
 
       <div className="signup-wrap">
         <aside className="signup-aside">
-          <div className="mkt-pill"><i /> Institution Onboarding</div>
-          <h1>Join the Ilmora Network</h1>
+          <span className="cn-grain" aria-hidden="true" />
+          <span className="cn-eyebrow">Institution onboarding</span>
+          <h1>Join Ilmora <span className="cn-text-muted">in three steps</span></h1>
           <p>
             Submit your school, college, or academy registration request. Once approved by our Superadmin, your institution goes live on the city-wise Marketplace and unlocks Campus OS.
           </p>
@@ -128,9 +116,9 @@ export default function SchoolSignup() {
               </div>
             </li>
           </ul>
-          <div className="divider" style={{ background: 'rgba(255,255,255,0.16)' }} />
-          <p className="small" style={{ color: 'var(--color-primary-200)' }}>
-            Already approved? <Link href="/login" style={{ color: 'var(--lime)', fontWeight: 700 }}>Sign in to your portal →</Link>
+          <div className="divider" />
+          <p className="small">
+            Already approved? <Link href="/login" className="signup-signin">Sign in to your portal →</Link>
           </p>
         </aside>
 
@@ -282,6 +270,7 @@ export default function SchoolSignup() {
           )}
         </main>
       </div>
+      <MarketFooter />
     </div>
   );
 }

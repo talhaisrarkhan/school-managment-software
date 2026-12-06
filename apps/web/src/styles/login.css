@@ -1,87 +1,78 @@
-/* Sign-in screen: dot grid, soft glow, light headline with a bold keyword. */
-.login { min-height: 100dvh; display: grid; grid-template-columns: 1.1fr 1fr; background: var(--bg); }
+/* Sign-in: crimson hero panel (grain, glow, two-tone headline) beside a dark form card. */
+.login { min-height: 100dvh; display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--cn-gutter); padding: var(--cn-gutter); background: var(--cn-bg); }
 
 .login-brand {
-  position: relative; overflow: hidden; isolation: isolate;
+  position: relative; overflow: hidden; isolation: isolate; border-radius: var(--cn-r-2xl);
   display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
-  padding: calc(44px + var(--safe-top, 0px)) 56px 40px;
-  background: var(--bg);
-  border-right: 1px solid var(--border);
+  padding: calc(40px + var(--safe-top, 0px)) clamp(28px, 4vw, 56px) 36px;
+  background: var(--cn-grad-hero);
 }
-.login-brand::before {
-  content: ''; position: absolute; inset: 0; z-index: -2;
-  background-image: var(--dots); background-size: 22px 22px;
-  mask-image: radial-gradient(ellipse 80% 70% at 30% 40%, #000 30%, transparent 80%);
-}
-.login-brand .glow {
-  position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; filter: blur(92px);
-}
-.login-brand .glow.a { width: 520px; height: 380px; left: -120px; top: 18%; background: var(--glow-gradient); opacity: 0.9; animation: drift 14s ease-in-out infinite alternate; }
-.login-brand .glow.b { width: 360px; height: 360px; right: -140px; bottom: -80px; background: var(--lime); opacity: 0.32; filter: blur(150px); animation: drift 18s ease-in-out infinite alternate-reverse; }
+.login-brand > *:not(.cn-grain):not(.glow) { position: relative; z-index: 2; }
+.login-brand .glow { position: absolute; z-index: 0; pointer-events: none; border-radius: 50%; }
+.login-brand .glow.a { width: 60%; aspect-ratio: 1; left: 30%; top: -30%; background: var(--cn-grad-spotlight); opacity: 0.25; filter: blur(80px); }
 
-.login-logo { display: flex; align-items: center; gap: 12px; animation: rise 0.6s var(--ease-out) both; }
-.login-logo img { width: 46px; height: 46px; border-radius: 13px; box-shadow: var(--shadow-sm); }
-.login-logo .name { font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; color: var(--text); }
-.login-logo .name span { color: var(--color-primary-700); }
-.login-logo .sub { font-size: 12px; color: var(--text-muted); }
+.login-logo { display: flex; align-items: center; gap: 12px; animation: rise 0.6s var(--cn-ease-out) both; }
+.login-logo img { width: 42px; height: 42px; border-radius: 12px; }
+.login-logo .name { font-weight: 700; font-size: 20px; letter-spacing: -0.02em; color: #fff; }
+.login-logo .name span { color: #fff; opacity: 0.6; }
+.login-logo .sub { font-family: var(--cn-font-mono); font-size: 10.5px; font-weight: 300; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cn-text-75); }
 
 .login-eyebrow {
-  display: inline-flex; align-items: center; gap: 8px; margin-top: 56px;
-  padding: 6px 12px 6px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
-  background: rgba(255, 255, 255, 0.75); border: 1px solid var(--border); backdrop-filter: blur(8px);
-  color: var(--text-muted); animation: rise 0.6s 0.05s var(--ease-out) both;
+  display: inline-block; margin-top: 64px; font-family: var(--cn-font-mono); font-weight: 300; font-size: 12px;
+  letter-spacing: var(--cn-tracking-eyebrow); text-transform: uppercase; color: var(--cn-text-75); animation: rise 0.6s 0.05s var(--cn-ease-out) both;
 }
-.login-eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: var(--lime-glow); box-shadow: 0 0 0 4px rgba(192, 255, 88, 0.35); }
+.login-eyebrow::before { content: '{ '; }
+.login-eyebrow::after { content: ' }'; }
 
 .login-brand h1 {
-  font-family: var(--font-display); font-weight: 300; color: var(--text);
-  font-size: clamp(34px, 4vw, 52px); line-height: 1.08; letter-spacing: -0.035em;
-  margin-top: 20px; max-width: 600px; animation: rise 0.7s 0.1s var(--ease-out) both;
+  font-weight: 500; color: #fff; font-size: clamp(38px, 4.6vw, 68px); line-height: 1.04; letter-spacing: var(--cn-tracking-tight);
+  margin-top: 20px; max-width: 680px; animation: rise 0.9s 0.1s var(--cn-ease-out) both;
 }
-.login-brand h1 strong { font-weight: 700; background: linear-gradient(100deg, var(--color-primary-800), #1b838a 60%, var(--color-gold-600)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.login-brand p.lead { color: var(--text-muted); font-size: 16px; font-weight: 300; line-height: 1.6; margin-top: 16px; max-width: 520px; animation: rise 0.7s 0.16s var(--ease-out) both; }
+.login-brand h1 .cn-text-muted { color: rgba(255, 255, 255, 0.55); }
+.login-brand p.lead { font-family: var(--cn-font-mono); font-weight: 300; color: var(--cn-text-75); font-size: 14px; line-height: 24px; margin-top: 22px; max-width: 480px; animation: rise 0.9s 0.16s var(--cn-ease-out) both; }
 
-.login-features { list-style: none; padding: 0; margin: 32px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 560px; }
+.login-features { list-style: none; padding: 0; margin: 32px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 560px; }
 .login-features li {
-  display: flex; gap: 10px; align-items: center; font-size: 13.5px; color: var(--text);
-  padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.7); border: 1px solid var(--border);
-  backdrop-filter: blur(6px); animation: rise 0.6s var(--ease-out) both;
-  transition: transform 0.25s var(--ease-out), box-shadow 0.25s, border-color 0.25s;
+  display: flex; gap: 10px; align-items: center; font-size: 13px; font-weight: 500; color: #fff;
+  padding: 10px 12px; border-radius: var(--cn-r-md); background: var(--cn-grad-glass); border: 1px solid var(--cn-line-15);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); animation: rise 0.6s var(--cn-ease-out) both;
+  transition: transform var(--cn-dur-slower) var(--cn-ease), border-color var(--cn-dur-base) var(--cn-ease);
 }
-.login-features li:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); border-color: var(--color-primary-200); }
-.login-features li svg { width: 16px; height: 16px; color: var(--color-primary-700); flex: none; }
-.login-brand .foot { color: var(--text-muted); font-size: 12.5px; }
+.login-features li:hover { transform: translateY(-3px); border-color: var(--cn-line-25); }
+.login-features li svg { width: 15px; height: 15px; color: #fff; flex: none; stroke-width: 1.5; }
+.login-brand .foot { font-family: var(--cn-font-mono); font-weight: 300; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cn-text-75); }
 
-.login-form { position: relative; display: grid; place-items: center; padding: 40px 24px; }
+.login-form { position: relative; display: grid; place-items: center; padding: 40px 12px; }
 .login-form .box {
-  width: 100%; max-width: 420px; padding: 34px 32px; border-radius: var(--radius-lg);
-  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
-  animation: pop-in 0.6s 0.1s var(--ease-out) both;
+  width: 100%; max-width: 420px; padding: 34px 32px; border-radius: var(--cn-r-lg);
+  background: var(--cn-grad-card); border: 1px solid var(--cn-line-10);
+  animation: pop-in 0.6s 0.1s var(--cn-ease-out) both;
 }
-.login-form h2 { font-family: var(--font-display); font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin-bottom: 4px; }
-.login-form input:focus { animation: glow-pulse 1.6s ease-in-out infinite; border-color: var(--lime-glow); }
+.login-form h2 { font-size: 30px; font-weight: 500; letter-spacing: var(--cn-tracking-tight); margin-bottom: 6px; }
+.login-form a.small { color: #fff; }
+.login-form a.small:hover { opacity: 0.6; }
 
 .demo-logins { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .demo-logins button {
   display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; cursor: pointer;
-  padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--color-neutral-50);
-  font: inherit; color: var(--text); transition: all 0.2s var(--ease-out);
+  padding: 9px 12px; border-radius: 10px; border: 1px solid var(--cn-line-10); background: var(--cn-surface-4);
+  font: inherit; color: var(--text); transition: all var(--cn-dur-base) var(--cn-ease);
 }
 .demo-logins button b { font-size: 13px; font-weight: 600; }
 .demo-logins button span { font-size: 11.5px; color: var(--text-muted); }
-.demo-logins button:hover { background: #fff; border-color: var(--color-primary-300); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
-.demo-logins button:active { transform: scale(0.98); }
+.demo-logins button:hover { border-color: var(--cn-line-25); }
 
 /* Full-screen splash while the session is checked. */
-.splash { min-height: 100dvh; display: grid; place-items: center; }
-.splash .mark { display: grid; place-items: center; gap: 14px; animation: fade 0.4s 0.15s both; color: var(--text-muted); font-size: 13px; }
-.splash img { width: 56px; height: 56px; border-radius: 16px; animation: float 2.4s ease-in-out infinite; box-shadow: 0 10px 40px -10px rgba(53, 63, 215, 0.45); }
+.splash { min-height: 100dvh; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 40%, rgba(120, 15, 32, 0.4), transparent 70%), var(--cn-bg); }
+.splash .mark { display: grid; place-items: center; gap: 14px; animation: fade 0.4s 0.15s both; font-family: var(--cn-font-mono); font-weight: 300; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+.splash img { width: 52px; height: 52px; border-radius: 14px; animation: float 2.4s ease-in-out infinite; }
 
 @media (max-width: 900px) {
   .login { grid-template-columns: 1fr; }
-  .login-brand { padding: calc(28px + var(--safe-top, 0px)) 24px 28px; border-right: 0; border-bottom: 1px solid var(--border); }
-  .login-eyebrow { margin-top: 24px; }
-  .login-brand h1 { font-size: 30px; }
+  .login-brand { padding: calc(28px + var(--safe-top, 0px)) 22px 28px; }
+  .login-eyebrow { margin-top: 28px; }
+  .login-brand h1 { font-size: 34px; }
   .login-features, .login-brand .foot { display: none; }
-  .login-form .box { padding: 26px 20px; box-shadow: none; }
+  .login-form { padding: 8px 0 24px; }
+  .login-form .box { padding: 26px 20px; }
 }

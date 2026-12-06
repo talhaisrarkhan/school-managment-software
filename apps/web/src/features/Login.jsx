@@ -60,8 +60,8 @@ export default function Login() {
   return (
     <div className="login">
       <section className="login-brand">
+        <span className="cn-grain" aria-hidden="true" />
         <span className="glow a" aria-hidden="true" />
-        <span className="glow b" aria-hidden="true" />
         <div>
           <div className="login-logo">
             <img src="/icon.svg" alt="" width="46" height="46" />
@@ -70,15 +70,15 @@ export default function Login() {
               <div className="sub">School Marketplace &amp; Campus OS</div>
             </div>
           </div>
-          <div className="login-eyebrow"><i /> {school?.school_name || 'Ilmora Platform'}</div>
-          <h1>One <strong>calm, connected</strong> system for every school &amp; academy</h1>
+          <div className="login-eyebrow">{school?.school_name || 'Ilmora Platform'}</div>
+          <h1>One connected system <span className="cn-text-muted">for every school &amp; academy</span></h1>
           <p className="lead">City-wise institutional discovery for families, paired with admissions, attendance, exams, fees, payroll, and Superadmin governance.</p>
           <ul className="login-features">
             {FEATURES.map((f, i) => <li key={f} style={{ animationDelay: `${0.2 + i * 0.04}s` }}><Icon name="checkcircle" /> {f}</li>)}
           </ul>
           <div className="row" style={{ marginTop: 22 }}>
-            <Link href="/" className="btn btn-secondary"><Icon name="compass" /> Browse Marketplace</Link>
-            <Link href="/signup" className="btn btn-soft"><Icon name="building" /> Register Your School</Link>
+            <Link href="/" className="btn btn-primary btn-lg"><Icon name="compass" /> Browse Marketplace</Link>
+            <Link href="/signup" className="btn btn-ghost btn-lg">Register your school →</Link>
           </div>
         </div>
         <div className="foot">
@@ -89,7 +89,7 @@ export default function Login() {
       <section className="login-form">
         <div className="box">
           <h2>Welcome back</h2>
-          <p className="muted" style={{ marginBottom: 20 }}>Use the username and password given by the school office.</p>
+          <p className="cn-mono" style={{ marginBottom: 22, fontSize: 12.5, lineHeight: '20px' }}>Use the username and password given by the school office.</p>
           {error && <div style={{ marginBottom: 14 }}><ErrorBox error={error} /></div>}
           <form onSubmit={submit}>
             <Field label="Username" htmlFor="u">

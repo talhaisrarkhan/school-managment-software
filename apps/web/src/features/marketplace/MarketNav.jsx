@@ -2,33 +2,67 @@
 
 import Link from 'next/link';
 import { homeFor, useAuth } from '@/lib/auth';
-import Icon from '@/components/Icon';
 
-/** Top bar shared by the public marketplace pages. `links` are [href, label] pairs. */
+/** Floating glass nav shared by the public pages. `links` are [href, label] pairs. */
 export default function MarketNav({ links = [] }) {
   const { status, user } = useAuth();
   return (
     <div className="mkt-nav-wrap">
       <header className="mkt-nav">
-        <Link href="/" className="mkt-brand">
-          <img src="/icon.svg" alt="" width="40" height="40" />
-          <div>
-            <div className="mkt-brand-name">Ilm<span>ora</span></div>
-            <div className="mkt-brand-tag">School Marketplace &amp; Campus OS</div>
-          </div>
+        <Link href="/" className="mkt-brand" aria-label="Ilmora home">
+          <img src="/icon.svg" alt="" width="30" height="30" />
+          <span className="mkt-brand-name">Ilmora</span>
         </Link>
         <nav className="mkt-nav-links" aria-label="Marketplace navigation">
           {links.map(([href, label]) => (href.startsWith('#') ? <a key={href} href={href}>{label}</a> : <Link key={href} href={href}>{label}</Link>))}
         </nav>
         <div className="mkt-nav-actions">
-          <Link href="/signup" className="btn btn-soft btn-sm hide-sm"><Icon name="building" /> Register School</Link>
+          <Link href="/signup" className="btn btn-ghost btn-sm hide-sm">Register</Link>
           {status === 'ready' && user ? (
-            <Link href={homeFor(user.role)} className="btn btn-primary btn-sm"><Icon name="dashboard" /> Open Portal</Link>
+            <Link href={homeFor(user.role)} className="btn btn-primary btn-sm">Open portal</Link>
           ) : (
-            <Link href="/login" className="btn btn-primary btn-sm"><Icon name="key" /> Portal Sign In</Link>
+            <Link href="/login" className="btn btn-primary btn-sm">Sign in</Link>
           )}
         </div>
       </header>
     </div>
+  );
+}
+
+/** Rounded footer panel for the public pages. */
+export function MarketFooter() {
+  return (
+    <footer className="mkt-footer">
+      <div className="mkt-footer-grid">
+        <div className="mkt-footer-brand">
+          <div className="row" style={{ gap: 10 }}>
+            <img src="/icon.svg" alt="" width="30" height="30" />
+            <b>Ilmora</b>
+          </div>
+          <p className="cn-mono">School &amp; academy marketplace, and the campus system schools run on.</p>
+        </div>
+        <div className="mkt-footer-cols">
+          <div>
+            <div className="mkt-footer-head">Families</div>
+            <Link href="/#directory">Directory</Link>
+            <Link href="/#about">About Ilmora</Link>
+          </div>
+          <div>
+            <div className="mkt-footer-head">Schools</div>
+            <Link href="/signup">Register</Link>
+            <Link href="/login">Campus sign in</Link>
+          </div>
+          <div>
+            <div className="mkt-footer-head">Platform</div>
+            <Link href="/#for-schools">Campus system</Link>
+            <Link href="/login">Superadmin</Link>
+          </div>
+        </div>
+      </div>
+      <div className="mkt-footer-legal">
+        <span>Ilmora · {new Date().getFullYear()}</span>
+        <span>Listings from official websites are credited to their source</span>
+      </div>
+    </footer>
   );
 }

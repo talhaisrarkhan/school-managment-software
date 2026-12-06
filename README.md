@@ -67,7 +67,7 @@ How the web app is organised (`apps/web/src`):
 - `components/`: the app shell (sidebar, topbar, Ctrl/Cmd+K quick search), `Screen` (role check plus page transition), and the UI kit, tables, forms, charts and print templates.
 - `features/`: the screens by area (academics, finance, people, comm, portal).
 - `lib/`: the API client, auth context, menu and route→role table.
-- `styles/`: design tokens, base, layout, components, login, effects (motion) and print.
+- `styles/`: Crimson Noir design tokens, base, layout, components, login, marketplace, effects (motion) and print. `lib/cn-motion.js` holds the reveal, scroll-words, typing-eyebrow and spotlight helpers.
 
 ## Run it on this computer
 

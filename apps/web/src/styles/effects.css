@@ -3,12 +3,15 @@
  * Easing follows the reference look: fast start, long soft settle (--ease-out / --ease-swift).
  */
 @keyframes fade { from { opacity: 0; } }
-@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } }
 @keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
 @keyframes sheet-up { from { opacity: 0.6; transform: translateY(100%); } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(0.94); } }
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes ping { 70%, 100% { box-shadow: 0 0 0 7px rgba(132, 204, 22, 0); } }
+@keyframes ping { 70%, 100% { box-shadow: 0 0 0 7px rgba(63, 185, 165, 0); } }
+@keyframes cn-noise { 0% { transform: translate(0, 0); } 20% { transform: translate(-100px, -66px); } 40% { transform: translate(-66px, -100px); } 60% { transform: translate(-100px, 0); } 80% { transform: translate(0, -100px); } 100% { transform: translate(0, 0); } }
+@keyframes cn-blob { 0% { transform: translate(0) scaleY(1); } 25% { transform: translate(170px) scaleY(1.6) rotate(50deg); } 45% { transform: translate(-130px) scaleY(0.8) rotate(-20deg); } 70% { transform: translate(60px, -40px) scaleY(1.2) rotate(30deg); } 100% { transform: translate(0) scaleY(1); } }
+@keyframes cn-blink { 50% { opacity: 0; } }
 @keyframes grow-x { from { transform: scaleX(0); } }
 @keyframes grow-y { from { transform: scaleY(0); } }
 @keyframes draw { from { stroke-dashoffset: var(--len, 1200); } }
@@ -20,19 +23,42 @@
   100% { transform: translate(20px, -16px) scale(0.96); }
 }
 @keyframes glow-pulse {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(150, 230, 80, 0.35), 0 0 12px rgba(150, 230, 80, 0.18); }
-  50% { box-shadow: 0 0 0 1px rgba(150, 230, 80, 0.75), 0 0 26px rgba(150, 230, 80, 0.4); }
+  0%, 100% { box-shadow: 0 0 0 3px rgba(234, 40, 69, 0.12); }
+  50% { box-shadow: 0 0 0 4px rgba(234, 40, 69, 0.22); }
 }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
-/* Screen entrance: the screen rises in, then direct children follow in a short stagger. */
-.screen { animation: rise 0.45s var(--ease-out) both; }
-.screen > * { animation: rise 0.5s var(--ease-out) both; }
-.screen > *:nth-child(2) { animation-delay: 0.04s; }
-.screen > *:nth-child(3) { animation-delay: 0.08s; }
-.screen > *:nth-child(4) { animation-delay: 0.12s; }
-.screen > *:nth-child(5) { animation-delay: 0.16s; }
-.screen > *:nth-child(n + 6) { animation-delay: 0.2s; }
+/* Screen entrance (Crimson Noir blur-in): the screen fades up, then direct children follow in an 80ms stagger. */
+.screen { animation: rise 0.6s var(--cn-ease-out) both; }
+.screen > * { animation: rise 0.9s var(--cn-ease-out) both; }
+.screen > *:nth-child(2) { animation-delay: 0.08s; }
+.screen > *:nth-child(3) { animation-delay: 0.16s; }
+.screen > *:nth-child(4) { animation-delay: 0.24s; }
+.screen > *:nth-child(5) { animation-delay: 0.32s; }
+.screen > *:nth-child(n + 6) { animation-delay: 0.4s; }
+/* Grids of stat tiles and quick tiles stagger their own cells too. */
+.screen .grid > .stat, .screen .tiles > * { animation: rise 0.9s var(--cn-ease-out) both; }
+.screen .grid > .stat:nth-child(2), .screen .tiles > *:nth-child(2) { animation-delay: 0.12s; }
+.screen .grid > .stat:nth-child(3), .screen .tiles > *:nth-child(3) { animation-delay: 0.2s; }
+.screen .grid > .stat:nth-child(4), .screen .tiles > *:nth-child(4) { animation-delay: 0.28s; }
+.screen .grid > .stat:nth-child(n + 5), .screen .tiles > *:nth-child(n + 5) { animation-delay: 0.36s; }
+
+/* Cursor spotlight (fed by useCnSpotlight): a soft white light follows the pointer across cards. */
+.stat, .tile, .school-card, .sp-card, .mkt-shot, .signup-steps li, .login-features li, [data-spotlight] { position: relative; }
+.stat::before, .tile::before, .school-card::before, .sp-card::before, .signup-steps li::before, .login-features li::before, [data-spotlight]::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.07), transparent 45%);
+  transition: opacity var(--cn-dur-slow) var(--cn-ease);
+}
+.stat:hover::before, .tile:hover::before, .school-card:hover::before, .sp-card:hover::before, .signup-steps li:hover::before, .login-features li:hover::before, [data-spotlight]:hover::before { opacity: 1; }
+
+/* Word-by-word scroll highlight (ScrollWords). */
+.cn-word { color: var(--cn-text-ghost); transition: color var(--cn-dur-slow) var(--cn-ease), filter var(--cn-dur-slow) var(--cn-ease), opacity var(--cn-dur-slow) var(--cn-ease); }
+.cn-word.is-lit { color: #fff; }
+.cn-words--blur .cn-word { filter: blur(6px); opacity: 0.25; }
+.cn-words--blur .cn-word.is-lit { filter: blur(0); opacity: 1; }
+/* Typing caret for TypeEyebrow. */
+.cn-eyebrow .cn-caret { display: inline-block; width: 0.6em; border-bottom: 1px solid currentColor; margin-left: 2px; animation: cn-blink 1s steps(1) infinite; }
 
 /* Reveal helpers usable anywhere. */
 .reveal { animation: rise 0.55s var(--ease-out) both; }
@@ -43,7 +69,7 @@
 
 .skeleton {
   border-radius: 8px;
-  background: linear-gradient(90deg, var(--color-neutral-100) 25%, var(--color-neutral-50) 50%, var(--color-neutral-100) 75%);
+  background: linear-gradient(90deg, #1a1a1a 25%, #242222 50%, #1a1a1a 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }

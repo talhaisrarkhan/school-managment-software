@@ -1,26 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Ilmora">
   <defs>
-    <linearGradient id="ilmora-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#062226"/>
-      <stop offset="0.55" stop-color="#0f5257"/>
-      <stop offset="1" stop-color="#177074"/>
-    </linearGradient>
-    <linearGradient id="ilmora-lime" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#9be622"/>
-      <stop offset="1" stop-color="#d4ff66"/>
-    </linearGradient>
-    <linearGradient id="ilmora-gold" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fde047"/>
-      <stop offset="1" stop-color="#eab308"/>
-    </linearGradient>
+    <radialGradient id="ilmora-bg" cx="0.3" cy="0.2" r="1">
+      <stop offset="0" stop-color="#ea2845"/>
+      <stop offset="0.55" stop-color="#780f20"/>
+      <stop offset="1" stop-color="#1a0608"/>
+    </radialGradient>
   </defs>
   <rect width="512" height="512" rx="120" fill="url(#ilmora-bg)"/>
-  <path d="M404 202 A156 156 0 1 1 310 112" fill="none" stroke="url(#ilmora-lime)" stroke-width="24" stroke-linecap="round"/>
-  <path d="M372 96 L383 128 L415 139 L383 150 L372 182 L361 150 L329 139 L361 128 Z" fill="url(#ilmora-gold)"/>
-  <path d="M150 286 C188 268 228 270 256 292 C284 270 324 268 362 286 L362 372 C324 356 284 358 256 378 C228 358 188 356 150 372 Z" fill="#ffffff" fill-opacity="0.96"/>
-  <path d="M256 292 L256 378" stroke="#0f5257" stroke-width="8" stroke-linecap="round" stroke-opacity="0.28"/>
-  <path d="M180 310 C204 304 224 306 240 316 M180 334 C204 328 224 330 240 340" fill="none" stroke="#0f5257" stroke-width="7" stroke-linecap="round" stroke-opacity="0.35"/>
-  <path d="M332 310 C308 304 288 306 272 316 M332 334 C308 328 288 330 272 340" fill="none" stroke="#0f5257" stroke-width="7" stroke-linecap="round" stroke-opacity="0.35"/>
-  <path d="M256 164 L322 194 L256 224 L190 194 Z" fill="url(#ilmora-lime)"/>
-  <path d="M214 210 L214 240 C236 254 276 254 298 240 L298 210 L256 228 Z" fill="#f59e0b"/>
+  <path d="M404 202 A156 156 0 1 1 310 112" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="22" stroke-linecap="round"/>
+  <path d="M372 96 L383 128 L415 139 L383 150 L372 182 L361 150 L329 139 L361 128 Z" fill="#ffffff"/>
+  <path d="M150 286 C188 268 228 270 256 292 C284 270 324 268 362 286 L362 372 C324 356 284 358 256 378 C228 358 188 356 150 372 Z" fill="#ffffff"/>
+  <path d="M256 292 L256 378" stroke="#780f20" stroke-width="8" stroke-linecap="round" stroke-opacity="0.5"/>
+  <path d="M256 164 L322 194 L256 224 L190 194 Z" fill="#ffffff"/>
+  <path d="M214 210 L214 240 C236 254 276 254 298 240 L298 210 L256 228 Z" fill="#ffffff" fill-opacity="0.75"/>
 </svg>

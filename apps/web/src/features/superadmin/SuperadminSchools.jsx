@@ -81,7 +81,7 @@ export default function SuperadminSchools() {
       label: 'Institution',
       render: (r) => (
         <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
-          <div className="school-crest" style={{ width: 38, height: 38, borderRadius: 11, fontSize: 12, background: r.logo_color || '#0f5257' }}>
+          <div className="school-crest" style={{ width: 38, height: 38, borderRadius: 11, fontSize: (r.short_name || '').length > 4 ? 9.5 : 12, letterSpacing: '-0.02em', background: r.logo_color || '#780f20' }}>
             {r.short_name || initials(r.name)}
           </div>
           <div style={{ minWidth: 0 }}>

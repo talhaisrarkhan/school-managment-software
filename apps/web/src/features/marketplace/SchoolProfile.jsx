@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { num } from '@/lib/format';
 import Icon from '@/components/Icon';
 import { Badge } from '@/components/ui';
-import MarketNav from './MarketNav';
+import MarketNav, { MarketFooter } from './MarketNav';
 import { ContactModal, safeHref } from '../Marketplace';
 import { SchoolCrest, SchoolPhoto, hostOf, httpsUrl, schoolColor } from './SchoolMedia';
 
@@ -148,6 +148,7 @@ export default function SchoolProfile({ school }) {
           </aside>
         </div>
       </main>
+      <MarketFooter />
 
       {contacting && <ContactModal school={school} onClose={() => setContacting(false)} />}
     </div>

@@ -6,7 +6,8 @@ import { get, post } from '../lib/api.js';
 import { num } from '../lib/format.js';
 import { Badge, Empty, ErrorBox, Field, Loading, Modal, useUi } from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
-import MarketNav from './marketplace/MarketNav.jsx';
+import MarketNav, { MarketFooter } from './marketplace/MarketNav.jsx';
+import { ScrollWords, TypeEyebrow, useCnReveal } from '../lib/cn-motion.js';
 import { SchoolCrest, SchoolPhoto, hostOf, schoolColor } from './marketplace/SchoolMedia.jsx';
 
 const TYPES = ['All', 'School', 'Academy', 'College', 'School & College', 'Coaching Center'];
@@ -280,121 +281,111 @@ export default function Marketplace() {
 
   const stats = data?.stats || {};
   const cities = data?.cities || [];
-  const showcase = (data?.schools || []).filter((s) => s.cover_image_url).slice(0, 6);
+  const showcase = (data?.schools || []).filter((s) => s.cover_image_url).slice(0, 7);
+  useCnReveal([loading, city, type, q]);
 
   return (
     <div className="mkt-page">
-      <MarketNav links={[['#directory', 'Directory'], ['#cities', 'Cities'], ['#for-schools', 'For Schools & Academies']]} />
+      <MarketNav links={[['#directory', 'Directory'], ['#about', 'About'], ['#for-schools', 'For schools']]} />
 
       <section className="mkt-hero">
-        <div className="mkt-hero-box">
-          <div className="mkt-hero-top">
-            <div>
-              <div className="mkt-pill"><i /> Dual-Nature Education Marketplace &amp; Management OS</div>
-              <h1>Discover trusted <strong>schools &amp; academies</strong> by city.</h1>
-              <p className="lead">
-                Explore schools and academies across Pakistan city-wise, see their campuses, visit their official websites, or contact admissions teams directly — while schools run their entire campus inside one unified OS.
-              </p>
-            </div>
-            <div className="mkt-kpis">
-              <div className="mkt-kpi">
-                <div className="num-val">{num(stats.totalInstitutions ?? 0)}</div>
-                <div className="lbl">Institutions listed</div>
-              </div>
-              <div className="mkt-kpi">
-                <div className="num-val">{num(stats.totalCities ?? 0)}</div>
-                <div className="lbl">Cities covered</div>
-              </div>
-              <div className="mkt-kpi">
-                <div className="num-val">{num(stats.totalStudents ?? 0)}</div>
-                <div className="lbl">Students on network</div>
-              </div>
-              <div className="mkt-kpi">
-                <div className="num-val">{num(stats.totalStaff ?? 0)}</div>
-                <div className="lbl">Teachers &amp; staff</div>
-              </div>
-            </div>
-          </div>
+        <span className="cn-grain" aria-hidden="true" />
+        <span className="mkt-hero-glow" aria-hidden="true" />
+        <div className="mkt-hero-inner">
+          <TypeEyebrow text="School & academy marketplace" />
+          <h1 className="cn-display-xl cn-reveal" style={{ '--d': '80ms' }}>Find the right school,<br />city by city</h1>
+          <p className="cn-mono cn-reveal mkt-hero-lead" style={{ '--d': '160ms' }}>
+            See campuses, compare programmes and contact admissions directly, while schools run their whole campus on Ilmora.
+          </p>
 
-          <div className="mkt-search-bar" role="search">
-            <div className="mkt-search-field">
+          <div className="mkt-search-bar cn-reveal" role="search" style={{ '--d': '240ms' }}>
+            <div className="mkt-search-field grow">
               <Icon name="search" />
               <input
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search school, academy, board (BISE / Cambridge), or program…"
+                placeholder="Search school, board or programme"
                 aria-label="Search schools and academies"
               />
             </div>
             <div className="mkt-search-field">
               <Icon name="mappin" />
               <select value={city} onChange={(e) => setCity(e.target.value)} aria-label="Filter by city">
-                <option value="All">All Cities ({stats.totalInstitutions ?? 0})</option>
+                <option value="All">All cities</option>
                 {cities.map((c) => (
                   <option key={c.city} value={c.city}>{c.city} ({c.count})</option>
                 ))}
               </select>
             </div>
-            <div className="mkt-search-field">
-              <Icon name="layers" />
-              <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Filter by institution type">
-                {TYPES.map((t) => <option key={t} value={t}>{t === 'All' ? 'All Institution Types' : t}</option>)}
-              </select>
-            </div>
-            {(city !== 'All' || type !== 'All' || q) ? (
-              <button type="button" className="btn btn-secondary" onClick={() => { setCity('All'); setType('All'); setQ(''); }}>Reset</button>
-            ) : (
-              <a href="#directory" className="btn btn-success"><Icon name="compass" /> Explore</a>
-            )}
+            <a href="#directory" className="btn btn-primary mkt-search-go">Explore</a>
+          </div>
+
+          <div className="mkt-hero-ctas cn-reveal" style={{ '--d': '320ms' }}>
+            <Link href="/signup" className="btn btn-ghost">Register your school <span aria-hidden="true">→</span></Link>
           </div>
         </div>
+        <dl className="mkt-stats">
+          <div><dt>Institutions</dt><dd>{num(stats.totalInstitutions ?? 0)}</dd></div>
+          <div><dt>Cities</dt><dd>{num(stats.totalCities ?? 0)}</dd></div>
+          <div><dt>Types</dt><dd>{num((data?.types || []).length)}</dd></div>
+        </dl>
+      </section>
 
-        {showcase.length > 0 && (
-          <div className="mkt-showcase" aria-label="Institutions on Ilmora">
-            {showcase.map((s) => (
-              <Link key={s.id} href={`/schools/${s.slug}`} className="mkt-shot" style={{ '--school': schoolColor(s) }}>
-                <SchoolPhoto src={s.cover_image_url} alt={`${s.name} campus`} />
-                <span className="mkt-shot-text">
-                  <b>{s.short_name || s.name}</b>
-                  <small>{s.city}{s.established ? ` · since ${s.established}` : ''}</small>
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
+      {showcase.length > 0 && (
+        <section className="mkt-showcase" aria-label="Campuses on Ilmora">
+          {showcase.map((s) => (
+            <Link key={s.id} href={`/schools/${s.slug}`} className="mkt-shot" style={{ '--school': schoolColor(s) }}>
+              <SchoolPhoto src={s.cover_image_url} alt={`${s.name} campus`} />
+              <span className="mkt-shot-text">
+                <b>{s.short_name || s.name}</b>
+                <small>{s.city}{s.established ? ` · ${s.established}` : ''}</small>
+              </span>
+            </Link>
+          ))}
+        </section>
+      )}
+
+      <section className="mkt-statement" id="about">
+        <div>
+          <TypeEyebrow text="What is Ilmora" />
+          <ScrollWords as="h2" className="cn-h1" text="A marketplace for families and an operating system for schools, in one place" />
+        </div>
+        <p className="cn-mono cn-reveal" style={{ '--d': '120ms' }}>
+          Families browse institutions city-wise, open their official sites or message admissions. Schools that join run admissions,
+          attendance, exams, fees and payroll in the same system, and their profile stays current on its own.
+        </p>
       </section>
 
       <main className="mkt-main" id="directory">
-        <div id="cities" className="mkt-city-strip" aria-label="City filter">
-          <button type="button" className={`mkt-city-chip${city === 'All' ? ' active' : ''}`} onClick={() => setCity('All')}>
-            All Cities <span className="cnt">{stats.totalInstitutions ?? 0}</span>
-          </button>
-          {cities.map((c) => (
-            <button key={c.city} type="button" className={`mkt-city-chip${city.toLowerCase() === c.city.toLowerCase() ? ' active' : ''}`} onClick={() => setCity(c.city)}>
-              {c.city} <span className="cnt">{c.count}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="row between" style={{ marginBottom: 22 }}>
-          <div className="chip-group" aria-label="Type filter">
-            {TYPES.map((t) => (
-              <button key={t} type="button" className={`chip${type === t ? ' active' : ''}`} onClick={() => setType(t)}>
-                {t}
-              </button>
-            ))}
+        <div className="mkt-dir-head">
+          <div>
+            <TypeEyebrow text="Directory" />
+            <h2 className="cn-h1" style={{ marginTop: 14 }}>
+              {city === 'All' ? 'All institutions' : city} <span className="cn-text-muted">{filtered.length}</span>
+            </h2>
           </div>
-          <div className="small muted">
-            Showing <b>{filtered.length}</b> {filtered.length === 1 ? 'institution' : 'institutions'}
-            {city !== 'All' ? ` in ${city}` : ` across ${groupedByCity.length} ${groupedByCity.length === 1 ? 'city' : 'cities'}`}
+          <div className="mkt-filters">
+            <div className="mkt-segment" id="cities" aria-label="City filter">
+              <button type="button" aria-pressed={city === 'All'} onClick={() => setCity('All')}>All cities</button>
+              {cities.map((c) => (
+                <button key={c.city} type="button" aria-pressed={city.toLowerCase() === c.city.toLowerCase()} onClick={() => setCity(c.city)}>
+                  {c.city} <span>{c.count}</span>
+                </button>
+              ))}
+            </div>
+            <div className="mkt-segment" aria-label="Type filter">
+              {TYPES.map((t) => (
+                <button key={t} type="button" aria-pressed={type === t} onClick={() => setType(t)}>{t === 'All' ? 'All types' : t}</button>
+              ))}
+            </div>
           </div>
         </div>
 
         {error && <div style={{ marginBottom: 18 }}><ErrorBox error={error} /></div>}
         {loading ? <Loading label="Loading schools & academies…" /> : !filtered.length ? (
           <div className="card">
-            <Empty icon="building" title="No matching institutions found">
+            <Empty icon="building" title="No matching institutions">
               Try clearing your search or choosing another city.
             </Empty>
           </div>
@@ -402,20 +393,10 @@ export default function Marketplace() {
           groupedByCity.map(([cityName, schools]) => (
             <section className="mkt-city-section" key={cityName}>
               <div className="mkt-city-header">
-                <div>
-                  <h2>
-                    <span className="city-pin"><Icon name="mappin" size={18} /></span>
-                    {cityName}
-                    <Badge tone="neutral">{schools.length} {schools.length === 1 ? 'institution' : 'institutions'}</Badge>
-                  </h2>
-                </div>
-                {city === 'All' && (
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCity(cityName)}>
-                    Focus {cityName} <Icon name="arrowright" size={14} />
-                  </button>
-                )}
+                <h3>{cityName}</h3>
+                <span className="cn-mono">{schools.length} {schools.length === 1 ? 'institution' : 'institutions'}</span>
               </div>
-              <div className="mkt-grid">
+              <div className="mkt-grid" data-stagger="70">
                 {schools.map((s) => (
                   <SchoolCard key={s.id} school={s} onInspect={setInspecting} onContact={setContacting} />
                 ))}
@@ -423,37 +404,30 @@ export default function Marketplace() {
             </section>
           ))
         )}
-
-        <section className="mkt-dual-banner" id="for-schools">
-          <div>
-            <Badge tone="primary">For Schools, Colleges &amp; Academies</Badge>
-            <h2 style={{ marginTop: 10 }}>Bring your campus online &amp; get discovered city-wise</h2>
-            <p>
-              Submit a registration request in two minutes. Once approved by the Ilmora Superadmin, your institution goes live on this marketplace and receives full access to Campus OS.
-            </p>
-            <div className="mkt-dual-points">
-              <span><Icon name="checkcircle" size={14} /> City-wise marketplace listing</span>
-              <span><Icon name="checkcircle" size={14} /> Admissions, attendance &amp; SMS</span>
-              <span><Icon name="checkcircle" size={14} /> 1Bill / Kuickpay fee challans</span>
-              <span><Icon name="checkcircle" size={14} /> Parent &amp; student portal</span>
-            </div>
-          </div>
-          <div className="stack" style={{ gap: 10 }}>
-            <Link href="/signup" className="btn btn-primary btn-lg"><Icon name="building" /> Register Your Institution</Link>
-            <Link href="/login" className="btn btn-secondary"><Icon name="key" /> Existing Campus Sign In</Link>
-          </div>
-        </section>
       </main>
 
-      <footer className="mkt-footer">
-        <div className="mkt-footer-inner">
-          <div><b style={{ color: 'var(--text)' }}>Ilmora</b> — Dual-Nature School Marketplace &amp; Campus Management System</div>
-          <div className="row" style={{ gap: 16 }}>
-            <Link href="/signup">Register School / Academy</Link>
-            <Link href="/login">Portal Sign In</Link>
+      <section className="mkt-dual-banner" id="for-schools">
+        <span className="cn-grain" aria-hidden="true" />
+        <div className="mkt-dual-inner">
+          <TypeEyebrow text="For schools" />
+          <h2 className="cn-display-m" style={{ marginTop: 18 }}>Run your campus</h2>
+          <p className="cn-mono">
+            Send a registration request in two minutes. Once the Ilmora team approves it, your institution is listed here and your staff get the full campus system.
+          </p>
+          <div className="mkt-dual-points">
+            <span>City-wise listing</span>
+            <span>Admissions &amp; attendance</span>
+            <span>Fee challans</span>
+            <span>Parent &amp; student portal</span>
+          </div>
+          <div className="row" style={{ justifyContent: 'center', gap: 8, marginTop: 36 }}>
+            <Link href="/signup" className="btn btn-primary btn-lg">Register your institution</Link>
+            <Link href="/login" className="btn btn-ghost btn-lg">Campus sign in <span aria-hidden="true">→</span></Link>
           </div>
         </div>
-      </footer>
+      </section>
+
+      <MarketFooter />
 
       {inspecting && (
         <SchoolDetailModal
