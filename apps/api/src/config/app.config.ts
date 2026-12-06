@@ -34,7 +34,7 @@ export const appConfig = registerAs('app', (): AppConfig => {
     port: Number(process.env.PORT || 5050),
     host: process.env.HOST || '127.0.0.1',
     dataDir,
-    dbPath: process.env.DB_PATH || path.join(dataDir, 'taleem360.db'),
+    dbPath: process.env.DB_PATH || path.join(dataDir, 'ilmora.db'),
     jwtSecret: loadSecret(dataDir),
     tokenTtl: process.env.TOKEN_TTL || '12h',
     corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:3000').split(',').map((s) => s.trim()).filter(Boolean),

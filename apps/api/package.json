@@ -1,15 +1,15 @@
 {
-  "name": "@taleem360/api",
-  "version": "2.0.0",
+  "name": "@ilmora/api",
+  "version": "2.1.0",
   "private": true,
-  "description": "Taleem360 REST API (NestJS + Node built-in SQLite)",
+  "description": "Ilmora REST API (NestJS + Node built-in SQLite)",
   "scripts": {
     "build": "nest build",
     "start": "node --disable-warning=ExperimentalWarning dist/main.js",
     "dev": "nest start --watch",
-    "seed": "node --disable-warning=ExperimentalWarning dist/seed/seed.js",
-    "reset-demo": "node --disable-warning=ExperimentalWarning dist/seed/seed.js --reset",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "bootstrap": "node --disable-warning=ExperimentalWarning dist/seed/seed.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.mjs"
   },
   "engines": {
     "node": ">=22.13"

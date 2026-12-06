@@ -11,12 +11,12 @@ export class HealthController {
   @SkipThrottle()
   @Get('health')
   health() {
-    return { ok: true, app: 'Taleem360', time: new Date().toISOString() };
+    return { ok: true, app: 'Ilmora', time: new Date().toISOString() };
   }
 
-  /** School name, address and demo flag for the sign-in page. */
+  /** Public platform identity for the sign-in page (never leaks tenant operational data). */
   @Get('public/school')
   school() {
-    return this.access.schoolInfo();
+    return this.access.schoolInfo(null);
   }
 }

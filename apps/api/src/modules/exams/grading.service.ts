@@ -2,21 +2,21 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService, type Row } from '../../database/database.service.js';
 
 /**
- * Grades come from the editable grading_scales table so a school can follow its own board
- * (IBCC 2026 40% pass, legacy BISE 33% pass, HEC GPA for BS…).
+ * Grades come from the editable grading_scales table per school so each institution
+ * can follow its own board (IBCC 2026 40% pass, legacy BISE 33% pass, HEC GPA for BS…).
  */
 @Injectable()
 export class GradingService {
   constructor(private readonly db: DatabaseService) {}
 
-  schemeFor(level: string | undefined) {
+  schemeFor(level: string | undefined, schoolId = 0) {
     return level === 'Undergraduate'
-      ? this.db.getSetting('grading_scheme_ug', 'HEC (BS)')
-      : this.db.getSetting('grading_scheme_school', 'IBCC 2026 (40% pass)');
+      ? this.db.getSetting('grading_scheme_ug', 'HEC (BS)', schoolId)
+      : this.db.getSetting('grading_scheme_school', 'IBCC 2026 (40% pass)', schoolId);
   }
 
-  scale(scheme: string): Row[] {
-    return this.db.all('SELECT * FROM grading_scales WHERE scheme = ? ORDER BY min_percent DESC', scheme);
+  scale(scheme: string, schoolId: number): Row[] {
+    return this.db.all('SELECT * FROM grading_scales WHERE school_id = ? AND scheme = ? ORDER BY min_percent DESC', schoolId, scheme);
   }
 
   gradeFor(pct: number, bands: Row[]): Row {

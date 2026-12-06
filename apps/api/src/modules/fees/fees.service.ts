@@ -22,50 +22,45 @@ const INVOICE_LIST_SQL = `SELECT i.*, ROUND(i.net - i.paid, 2) AS balance, s.nam
 export class FeesService {
   constructor(private readonly db: DatabaseService, private readonly access: AccessService) {}
 
-  /** Late fine: flat amount, capped at a % of the month's own dues (regulators cap fines). */
-  lateFineFor(inv: Row): number {
-    const flat = Number(this.db.getSetting('late_fee', '0')) || 0;
-    const capPct = Number(this.db.getSetting('late_fee_cap_percent', '10')) || 0;
+  lateFineFor(inv: Row, schoolId: number): number {
+    const flat = Number(this.db.getSetting('late_fee', '0', schoolId)) || 0;
+    const capPct = Number(this.db.getSetting('late_fee_cap_percent', '10', schoolId)) || 0;
     const base = Math.max(inv.gross - inv.concession, 0);
     return round(capPct > 0 ? Math.min(flat, (base * capPct) / 100) : flat);
   }
 
-  private consumerNo(challanNo: string) {
-    const prefix = this.db.getSetting('kuickpay_prefix', '');
+  private consumerNo(challanNo: string, schoolId: number) {
+    const prefix = this.db.getSetting('kuickpay_prefix', '', schoolId);
     return prefix ? `${prefix}${challanNo.replace(/\D/g, '')}` : '';
   }
 
-  private defaultDueDate(month: string) {
-    return `${month}-${String(this.db.getSetting('fee_due_day', '10')).padStart(2, '0')}`;
+  private defaultDueDate(month: string, schoolId: number) {
+    return `${month}-${String(this.db.getSetting('fee_due_day', '10', schoolId)).padStart(2, '0')}`;
   }
 
-  /**
-   * Generate monthly challans. Monthly heads every month, annual heads in their due month,
-   * one-time heads (admission fee) in the student's admission month, plus transport fare,
-   * hostel rent, concession and arrears carried from older open challans.
-   */
-  generateChallans({ month, due_date, class_id, section_id, student_id }: GenerateChallansInput, user: AuthUser | Row) {
+  generateChallans({ month, due_date, class_id, section_id, student_id }: GenerateChallansInput, user: AuthUser) {
+    const sid = this.access.schoolId(user);
     const { all, get, run, insert } = this.db;
     if (!isMonth(month)) throw bad('Choose the fee month.');
-    const due = due_date || this.defaultDueDate(month);
+    const due = due_date || this.defaultDueDate(month, sid);
     if (!isDate(due)) throw bad('Invalid due date.');
     const monthNo = Number(month.slice(5, 7));
-    let where = "s.status = 'Active'";
-    const params: unknown[] = [];
+    let where = "s.school_id = ? AND s.status = 'Active'";
+    const params: unknown[] = [sid];
     if (int(student_id)) { where += ' AND s.id = ?'; params.push(int(student_id)); }
     else if (int(section_id)) { where += ' AND s.section_id = ?'; params.push(int(section_id)); }
     else if (int(class_id)) { where += ' AND sec.class_id = ?'; params.push(int(class_id)); }
     const students = all(`SELECT s.*, sec.class_id FROM students s JOIN sections sec ON sec.id = s.section_id WHERE ${where}`, ...params);
-    const structures = all('SELECT fs.*, fh.name, fh.frequency, fh.concession_applies FROM fee_structures fs JOIN fee_heads fh ON fh.id = fs.fee_head_id');
-    const transportHead = get("SELECT id FROM fee_heads WHERE name = 'Transport Fee'")?.id ?? null;
-    const hostelHead = get("SELECT id FROM fee_heads WHERE name = 'Hostel Fee'")?.id ?? null;
+    const structures = all('SELECT fs.*, fh.name, fh.frequency, fh.concession_applies FROM fee_structures fs JOIN fee_heads fh ON fh.id = fs.fee_head_id WHERE fs.school_id = ?', sid);
+    const transportHead = get("SELECT id FROM fee_heads WHERE school_id = ? AND name = 'Transport Fee'", sid)?.id ?? null;
+    const hostelHead = get("SELECT id FROM fee_heads WHERE school_id = ? AND name = 'Hostel Fee'", sid)?.id ?? null;
     const issueDate = month < today().slice(0, 7) ? `${month}-01` : today();
 
     return this.db.tx(() => {
       let created = 0; let skipped = 0; let total = 0;
       for (const s of students) {
         if (get('SELECT 1 FROM fee_invoices WHERE student_id = ? AND month = ?', s.id, month)) { skipped++; continue; }
-        if ((s.admission_date || '').slice(0, 7) > month) { skipped++; continue; } // not yet admitted that month
+        if ((s.admission_date || '').slice(0, 7) > month) { skipped++; continue; }
         const items: { head: number | null; label: string; amount: number; concession: number }[] = [];
         for (const fs of structures.filter((x) => x.class_id === s.class_id)) {
           const charge = fs.frequency === 'Monthly'
@@ -74,23 +69,22 @@ export class FeesService {
           if (charge && fs.amount > 0) items.push({ head: fs.fee_head_id, label: fs.name, amount: fs.amount, concession: fs.concession_applies });
         }
         if (s.route_id) {
-          const r = get('SELECT name, monthly_fare FROM routes WHERE id = ?', s.route_id);
+          const r = get('SELECT name, monthly_fare FROM routes WHERE id = ? AND school_id = ?', s.route_id, sid);
           if (r?.monthly_fare) items.push({ head: transportHead, label: `Transport Fee (${r.name})`, amount: r.monthly_fare, concession: 0 });
         }
         if (s.room_id) {
-          const r = get('SELECT monthly_fee FROM hostel_rooms WHERE id = ?', s.room_id);
+          const r = get('SELECT monthly_fee FROM hostel_rooms WHERE id = ? AND school_id = ?', s.room_id, sid);
           if (r?.monthly_fee) items.push({ head: hostelHead, label: 'Hostel Fee', amount: r.monthly_fee, concession: 0 });
         }
         const gross = round(items.reduce((a, i) => a + i.amount, 0));
         const concession = round(items.filter((i) => i.concession).reduce((a, i) => a + i.amount, 0) * (s.concession_percent || 0) / 100);
-        const previous = all("SELECT id, net, paid FROM fee_invoices WHERE student_id = ? AND status IN ('Unpaid','Partial') AND month < ?", s.id, month);
+        const previous = all("SELECT id, net, paid FROM fee_invoices WHERE student_id = ? AND school_id = ? AND status IN ('Unpaid','Partial') AND month < ?", s.id, sid, month);
         const arrears = round(previous.reduce((a, p) => a + (p.net - p.paid), 0));
         if (gross === 0 && arrears === 0) { skipped++; continue; }
         const net = round(gross - concession + arrears);
         const challan = `${month.replace('-', '').slice(2)}${String(s.id).padStart(5, '0')}`;
-        // A fully waived challan (e.g. 100% orphan concession) is settled on creation.
         const invId = insert('fee_invoices', {
-          challan_no: challan, student_id: s.id, month, issue_date: issueDate, due_date: due,
+          school_id: sid, challan_no: challan, student_id: s.id, month, issue_date: issueDate, due_date: due,
           gross, concession, arrears, net, status: net <= 0 ? 'Paid' : 'Unpaid',
         });
         const addItem = (head: number | null, label: string, amount: number) => insert('fee_invoice_items', { invoice_id: invId, fee_head_id: head, label, amount });
@@ -98,21 +92,21 @@ export class FeesService {
         if (concession) addItem(null, `Concession ${s.concession_percent}%${s.concession_reason ? ` (${s.concession_reason})` : ''}`, -concession);
         if (arrears) {
           addItem(null, 'Arrears (previous dues)', arrears);
-          for (const p of previous) run("UPDATE fee_invoices SET status = 'Carried Forward', carried_to = ? WHERE id = ?", invId, p.id);
+          for (const p of previous) run("UPDATE fee_invoices SET status = 'Carried Forward', carried_to = ? WHERE id = ? AND school_id = ?", invId, p.id, sid);
         }
         created++; total += net;
       }
-      this.db.audit(user as AuthUser, 'generate-challans', 'fee_invoices', null, { month, created, skipped });
+      this.db.audit(user, 'generate-challans', 'fee_invoices', null, { month, created, skipped });
       return { created, skipped, total: round(total) };
     });
   }
 
-  /** How many challans a generate run would create for this month and scope (nothing is written). */
-  previewGeneration(q: Q) {
+  previewGeneration(user: AuthUser, q: Q) {
+    const sid = this.access.schoolId(user);
     const month = q.month;
     if (!isMonth(month)) throw bad('Choose the fee month.');
-    let where = "s.status = 'Active'";
-    const params: unknown[] = [];
+    let where = "s.school_id = ? AND s.status = 'Active'";
+    const params: unknown[] = [sid];
     if (int(q.section_id)) { where += ' AND s.section_id = ?'; params.push(int(q.section_id)); }
     else if (int(q.class_id)) { where += ' AND sec.class_id = ?'; params.push(int(q.class_id)); }
     const row = this.db.get(`SELECT COUNT(*) AS students,
@@ -120,11 +114,12 @@ export class FeesService {
         COALESCE(SUM(substr(COALESCE(s.admission_date, ''), 1, 7) > ?), 0) AS not_admitted,
         COALESCE(SUM(NOT EXISTS (SELECT 1 FROM fee_invoices i WHERE i.student_id = s.id AND i.month = ?) AND substr(COALESCE(s.admission_date, ''), 1, 7) <= ?), 0) AS eligible
       FROM students s JOIN sections sec ON sec.id = s.section_id WHERE ${where}`, month, month, month, month, ...params);
-    return { month, due_date: this.defaultDueDate(month), ...row };
+    return { month, due_date: this.defaultDueDate(month, sid), ...row };
   }
 
-  listInvoices(q: Q) {
-    const parts = ['1=1']; const params: unknown[] = [];
+  listInvoices(user: AuthUser, q: Q) {
+    const sid = this.access.schoolId(user);
+    const parts = ['i.school_id = ?']; const params: unknown[] = [sid];
     if (isMonth(q.month)) { parts.push('i.month = ?'); params.push(q.month); }
     if (q.status) { parts.push('i.status = ?'); params.push(q.status); }
     if (int(q.class_id)) { parts.push('sec.class_id = ?'); params.push(int(q.class_id)); }
@@ -145,89 +140,93 @@ export class FeesService {
     return { rows, total, page, pageSize, totals };
   }
 
-  invoiceDetail(id: number) {
+  invoiceDetail(user: AuthUser, id: number) {
+    const sid = this.access.schoolId(user);
     const { get, all } = this.db;
-    const inv = get(`${INVOICE_LIST_SQL} WHERE i.id = ?`, id);
+    const inv = get(`${INVOICE_LIST_SQL} WHERE i.id = ? AND i.school_id = ?`, id, sid);
     if (!inv) throw notFound('Challan not found.');
     const items = all('SELECT label, amount FROM fee_invoice_items WHERE invoice_id = ? ORDER BY amount < 0, id', id);
-    const payments = all('SELECT p.receipt_no, p.amount, p.method, p.reference, p.paid_on, u.full_name AS received_by FROM fee_payments p LEFT JOIN users u ON u.id = p.received_by WHERE p.invoice_id = ? ORDER BY p.id', id);
-    const fineAfterDue = inv.fine > 0 || ['Paid', 'Cancelled'].includes(inv.status) ? 0 : this.lateFineFor(inv);
+    const payments = all('SELECT p.receipt_no, p.amount, p.method, p.reference, p.paid_on, u.full_name AS received_by FROM fee_payments p LEFT JOIN users u ON u.id = p.received_by WHERE p.invoice_id = ? AND p.school_id = ? ORDER BY p.id', id, sid);
+    const fineAfterDue = inv.fine > 0 || ['Paid', 'Cancelled'].includes(inv.status) ? 0 : this.lateFineFor(inv, sid);
     return {
       invoice: {
-        ...inv, month_name: monthName(inv.month), consumer_no: this.consumerNo(inv.challan_no),
+        ...inv, month_name: monthName(inv.month), consumer_no: this.consumerNo(inv.challan_no, sid),
         payable_by_due: round(inv.net - inv.paid), payable_after_due: round(inv.net - inv.paid + fineAfterDue), late_fine: fineAfterDue,
       },
-      items, payments, school: { ...this.access.schoolInfo(), kuickpay_prefix: this.db.getSetting('kuickpay_prefix', '') },
+      items, payments, school: { ...this.access.schoolInfo(sid), kuickpay_prefix: this.db.getSetting('kuickpay_prefix', '', sid) },
     };
   }
 
-  /** Finance staff see any challan; a student or parent only their own. */
   invoiceFor(user: AuthUser, id: number) {
-    const inv = this.db.get('SELECT student_id FROM fee_invoices WHERE id = ?', id);
+    const sid = this.access.schoolId(user);
+    const inv = this.db.get('SELECT student_id FROM fee_invoices WHERE id = ? AND school_id = ?', id, sid);
     if (!inv) throw notFound('Challan not found.');
     if (!FINANCE.includes(user.role)) {
       if (!isFamily(user)) throw forbidden();
       this.access.assertStudentAccess(user, inv.student_id);
     }
-    return this.invoiceDetail(id);
+    return this.invoiceDetail(user, id);
   }
 
-  recordPayment(invoiceId: number, { amount, method = 'Cash', reference, paid_on, waive_fine }: PaymentInput, user: AuthUser | Row) {
+  recordPayment(invoiceId: number, { amount, method = 'Cash', reference, paid_on, waive_fine }: PaymentInput, user: AuthUser) {
+    const sid = this.access.schoolId(user);
     const { get, run } = this.db;
     const date = paid_on || today();
     if (!isDate(date)) throw bad('Invalid payment date.');
     if (!PAYMENT_METHODS.includes(method)) throw bad('Invalid payment method.');
     return this.db.tx(() => {
-      const inv = get('SELECT * FROM fee_invoices WHERE id = ?', invoiceId);
+      const inv = get('SELECT * FROM fee_invoices WHERE id = ? AND school_id = ?', invoiceId, sid);
       if (!inv) throw notFound('Challan not found.');
       if (!['Unpaid', 'Partial'].includes(inv.status)) throw bad(`This challan is ${inv.status.toLowerCase()} and cannot accept payments.`);
       let fine = inv.fine;
       if (date > inv.due_date && inv.fine === 0 && !waive_fine) {
-        fine = this.lateFineFor(inv);
+        fine = this.lateFineFor(inv, sid);
         if (fine > 0) {
-          run('UPDATE fee_invoices SET fine = ?, net = net + ? WHERE id = ?', fine, fine, invoiceId);
-          run("INSERT INTO fee_invoice_items (invoice_id, fee_head_id, label, amount) VALUES (?, (SELECT id FROM fee_heads WHERE name = 'Late Payment Fine'), ?, ?)", invoiceId, 'Late payment fine', fine);
+          run('UPDATE fee_invoices SET fine = ?, net = net + ? WHERE id = ? AND school_id = ?', fine, fine, invoiceId, sid);
+          run("INSERT INTO fee_invoice_items (invoice_id, fee_head_id, label, amount) VALUES (?, (SELECT id FROM fee_heads WHERE school_id = ? AND name = 'Late Payment Fine'), ?, ?)", invoiceId, sid, 'Late payment fine', fine);
         }
       }
-      const fresh = get('SELECT * FROM fee_invoices WHERE id = ?', invoiceId);
+      const fresh = get('SELECT * FROM fee_invoices WHERE id = ? AND school_id = ?', invoiceId, sid);
       const balance = round(fresh.net - fresh.paid);
       const amt = round(amount ?? balance);
       if (!(amt > 0)) throw bad('Enter the amount received.');
       if (amt > balance) throw bad(`Amount is more than the balance of Rs ${balance.toLocaleString()}.`);
-      const seq = this.db.num('SELECT COUNT(*) n FROM fee_payments') + 1;
+      const seq = this.db.num('SELECT COUNT(*) n FROM fee_payments WHERE school_id = ?', sid) + 1;
       const receipt = `RCP-${String(seq).padStart(6, '0')}`;
-      this.db.insert('fee_payments', { receipt_no: receipt, invoice_id: invoiceId, amount: amt, method, reference: reference || null, paid_on: date, received_by: user?.id ?? null });
+      this.db.insert('fee_payments', { school_id: sid, receipt_no: receipt, invoice_id: invoiceId, amount: amt, method, reference: reference || null, paid_on: date, received_by: user.id });
       const paid = round(fresh.paid + amt);
-      run('UPDATE fee_invoices SET paid = ?, status = ? WHERE id = ?', paid, paid >= fresh.net ? 'Paid' : 'Partial', invoiceId);
-      this.db.audit(user as AuthUser, 'collect-fee', 'fee_invoices', invoiceId, { receipt, amount: amt, method });
+      run('UPDATE fee_invoices SET paid = ?, status = ? WHERE id = ? AND school_id = ?', paid, paid >= fresh.net ? 'Paid' : 'Partial', invoiceId, sid);
+      this.db.audit(user, 'collect-fee', 'fee_invoices', invoiceId, { receipt, amount: amt, method });
       return { receipt_no: receipt, amount: amt, fine_applied: fine !== inv.fine ? fine : 0 };
     });
   }
 
   cancelInvoice(user: AuthUser, id: number) {
+    const sid = this.access.schoolId(user);
     this.db.tx(() => {
-      const inv = this.db.get('SELECT * FROM fee_invoices WHERE id = ?', id);
+      const inv = this.db.get('SELECT * FROM fee_invoices WHERE id = ? AND school_id = ?', id, sid);
       if (!inv) throw notFound();
       if (inv.paid > 0) throw bad('A challan with payments cannot be cancelled.');
       if (inv.status !== 'Unpaid') throw bad(`A ${inv.status.toLowerCase()} challan cannot be cancelled.`);
-      this.db.run("UPDATE fee_invoices SET status = 'Cancelled' WHERE id = ?", id);
-      // Give back any dues this challan had carried forward, so they are not lost.
-      this.db.run("UPDATE fee_invoices SET status = CASE WHEN paid > 0 THEN 'Partial' ELSE 'Unpaid' END, carried_to = NULL WHERE carried_to = ?", id);
+      this.db.run("UPDATE fee_invoices SET status = 'Cancelled' WHERE id = ? AND school_id = ?", id, sid);
+      this.db.run("UPDATE fee_invoices SET status = CASE WHEN paid > 0 THEN 'Partial' ELSE 'Unpaid' END, carried_to = NULL WHERE carried_to = ? AND school_id = ?", id, sid);
       this.db.audit(user, 'cancel-challan', 'fee_invoices', id);
     });
     return { ok: true };
   }
 
   receipt(user: AuthUser, receiptNo: string) {
-    const p = this.db.get('SELECT p.*, u.full_name AS received_by_name FROM fee_payments p LEFT JOIN users u ON u.id = p.received_by WHERE p.receipt_no = ?', receiptNo);
+    const sid = this.access.schoolId(user);
+    const p = this.db.get('SELECT p.*, u.full_name AS received_by_name FROM fee_payments p LEFT JOIN users u ON u.id = p.received_by WHERE p.receipt_no = ? AND p.school_id = ?', receiptNo, sid);
     if (!p) throw notFound('Receipt not found.');
-    const inv = this.db.get('SELECT student_id FROM fee_invoices WHERE id = ?', p.invoice_id);
+    const inv = this.db.get('SELECT student_id FROM fee_invoices WHERE id = ? AND school_id = ?', p.invoice_id, sid);
     if (!FINANCE.includes(user.role)) this.access.assertStudentAccess(user, inv.student_id);
-    return { payment: p, ...this.invoiceDetail(p.invoice_id) };
+    return { payment: p, ...this.invoiceDetail(user, p.invoice_id) };
   }
 
-  defaulters(q: Q) {
-    const params: unknown[] = [today()];
+  defaulters(user: AuthUser, q: Q) {
+    const sid = this.access.schoolId(user);
+    const params: unknown[] = [today(), sid];
     let extra = '';
     if (int(q.class_id)) { extra = ' AND sec.class_id = ?'; params.push(int(q.class_id)); }
     const rows = this.db.all(`SELECT s.id, s.name, s.admission_no, s.roll_no, s.father_name, c.name || ' – ' || sec.name AS class_section,
@@ -235,24 +234,25 @@ export class FeesService {
         ROUND(SUM(i.net - i.paid), 2) AS balance, MIN(i.due_date) AS oldest_due, MAX(i.id) AS latest_invoice_id
       FROM fee_invoices i JOIN students s ON s.id = i.student_id LEFT JOIN sections sec ON sec.id = s.section_id
       LEFT JOIN classes c ON c.id = sec.class_id LEFT JOIN parents p ON p.id = s.parent_id
-      WHERE i.status IN ('Unpaid','Partial') ${extra}
+      WHERE i.school_id = ? AND i.status IN ('Unpaid','Partial') ${extra}
       GROUP BY s.id HAVING overdue > 0 ORDER BY overdue DESC`, ...params);
     return { rows, total: round(rows.reduce((a, r) => a + r.overdue, 0)) };
   }
 
   remindDefaulters(user: AuthUser, classIdInput: unknown) {
-    const school = this.db.getSetting('sms_signature', this.db.getSetting('school_short', 'School'));
+    const sid = this.access.schoolId(user);
+    const school = this.db.getSetting('sms_signature', this.access.schoolInfo(sid).school_short || 'School', sid);
     const classId = int(classIdInput);
     const rows = this.db.all(`SELECT s.name, COALESCE(p.father_phone, s.phone) AS phone, p.father_name, ROUND(SUM(${OVERDUE_SQL})) AS balance
       FROM fee_invoices i JOIN students s ON s.id = i.student_id LEFT JOIN parents p ON p.id = s.parent_id
       LEFT JOIN sections sec ON sec.id = s.section_id
-      WHERE i.status IN ('Unpaid','Partial') ${classId ? 'AND sec.class_id = ?' : ''} GROUP BY s.id HAVING balance > 0`, today(), ...(classId ? [classId] : []));
+      WHERE i.school_id = ? AND i.status IN ('Unpaid','Partial') ${classId ? 'AND sec.class_id = ?' : ''} GROUP BY s.id HAVING balance > 0`, today(), sid, ...(classId ? [classId] : []));
     const sent = this.db.tx(() => {
       let c = 0;
       for (const r of rows) {
         if (!r.phone) continue;
         this.db.insert('sms_log', {
-          recipient: r.father_name || r.name, phone: r.phone, category: 'Fee Reminder', sent_by: user.id,
+          school_id: sid, recipient: r.father_name || r.name, phone: r.phone, category: 'Fee Reminder', sent_by: user.id,
           message: `Dear Parent, fee dues of Rs ${Number(r.balance).toLocaleString()} for ${r.name} are outstanding. Kindly clear them at the earliest to avoid late fine. - ${school}`,
         });
         c++;
@@ -263,7 +263,8 @@ export class FeesService {
     return { sent };
   }
 
-  collection(q: Q) {
+  collection(user: AuthUser, q: Q) {
+    const sid = this.access.schoolId(user);
     const from = isDate(q.from) ? q.from : today();
     const to = isDate(q.to) ? q.to : from;
     const { all } = this.db;
@@ -271,18 +272,19 @@ export class FeesService {
         c.name || ' – ' || sec.name AS class_section, u.full_name AS received_by
       FROM fee_payments p JOIN fee_invoices i ON i.id = p.invoice_id JOIN students s ON s.id = i.student_id
       LEFT JOIN sections sec ON sec.id = s.section_id LEFT JOIN classes c ON c.id = sec.class_id LEFT JOIN users u ON u.id = p.received_by
-      WHERE p.paid_on BETWEEN ? AND ? ORDER BY p.paid_on, p.id`, from, to);
-    const byMethod = all('SELECT method, COUNT(*) count, ROUND(SUM(amount), 2) amount FROM fee_payments WHERE paid_on BETWEEN ? AND ? GROUP BY method ORDER BY amount DESC', from, to);
-    const byDay = all('SELECT paid_on AS day, ROUND(SUM(amount), 2) amount, COUNT(*) count FROM fee_payments WHERE paid_on BETWEEN ? AND ? GROUP BY paid_on ORDER BY paid_on', from, to);
+      WHERE p.school_id = ? AND p.paid_on BETWEEN ? AND ? ORDER BY p.paid_on, p.id`, sid, from, to);
+    const byMethod = all('SELECT method, COUNT(*) count, ROUND(SUM(amount), 2) amount FROM fee_payments WHERE school_id = ? AND paid_on BETWEEN ? AND ? GROUP BY method ORDER BY amount DESC', sid, from, to);
+    const byDay = all('SELECT paid_on AS day, ROUND(SUM(amount), 2) amount, COUNT(*) count FROM fee_payments WHERE school_id = ? AND paid_on BETWEEN ? AND ? GROUP BY paid_on ORDER BY paid_on', sid, from, to);
     return { from, to, rows, byMethod, byDay, total: round(rows.reduce((a, r) => a + r.amount, 0)) };
   }
 
-  summary(q: Q) {
+  summary(user: AuthUser, q: Q) {
+    const sid = this.access.schoolId(user);
     const month = isMonth(q.month) ? q.month : today().slice(0, 7);
     const byClass = this.db.all(`SELECT c.name AS class, COUNT(i.id) challans, ROUND(SUM(i.net), 2) billed, ROUND(SUM(i.paid), 2) collected,
         ROUND(SUM(i.net - i.paid), 2) balance, SUM(i.status = 'Paid') paid_count
       FROM fee_invoices i JOIN students s ON s.id = i.student_id JOIN sections sec ON sec.id = s.section_id JOIN classes c ON c.id = sec.class_id
-      WHERE i.month = ? AND i.status NOT IN ('Cancelled','Carried Forward') GROUP BY c.id ORDER BY c.sort_order`, month);
+      WHERE i.school_id = ? AND i.month = ? AND i.status NOT IN ('Cancelled','Carried Forward') GROUP BY c.id ORDER BY c.sort_order`, sid, month);
     return { month, byClass };
   }
 }

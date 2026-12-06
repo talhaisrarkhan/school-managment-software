@@ -14,58 +14,96 @@ export const STUDENT_SQL = `
   LEFT JOIN classes c ON c.id = sec.class_id
   LEFT JOIN parents p ON p.id = s.parent_id`;
 
-const SCHOOL_KEYS = ['school_name', 'school_short', 'tagline', 'address', 'city', 'phone', 'email', 'website', 'principal_name',
+const SCHOOL_KEYS = [
+  'school_name', 'school_short', 'tagline', 'address', 'city', 'phone', 'email', 'website', 'principal_name',
   'established', 'affiliation', 'emis_code', 'bank_name', 'bank_account_title', 'bank_account_no', 'bank_branch',
-  'late_fee', 'fee_due_day', 'currency', 'urdu_name', 'demo_mode', 'library_fine_per_day'];
+  'late_fee', 'fee_due_day', 'currency', 'urdu_name', 'library_fine_per_day',
+];
 
-/** Row-level access rules shared by every module. */
+/** Row-level & multi-tenant access rules shared by every module. */
 @Injectable()
 export class AccessService {
   constructor(private readonly db: DatabaseService) {}
 
-  /** Sections a teacher is class teacher of, is allocated to, or has periods in. */
-  teacherSectionIds(staffId: number | null | undefined): number[] {
+  /** Strict tenant identifier derived exclusively from the verified JWT user record. */
+  schoolId(user: Pick<AuthUser, 'school_id' | 'role'>): number {
+    if (!user.school_id) throw forbidden('This action requires an active institution workspace.');
+    return user.school_id;
+  }
+
+  /** Sections a teacher is class teacher of, is allocated to, or has periods in (within their school). */
+  teacherSectionIds(staffId: number | null | undefined, schoolId: number): number[] {
     if (!staffId) return [];
     return this.db.all<{ id: number }>(
-      `SELECT id FROM sections WHERE class_teacher_id = ?
-       UNION SELECT section_id FROM allocations WHERE teacher_id = ?
-       UNION SELECT section_id FROM timetable WHERE teacher_id = ?`,
-      staffId, staffId, staffId,
+      `SELECT id FROM sections WHERE school_id = ? AND class_teacher_id = ?
+       UNION SELECT section_id FROM allocations WHERE school_id = ? AND teacher_id = ?
+       UNION SELECT section_id FROM timetable WHERE school_id = ? AND teacher_id = ?`,
+      schoolId, staffId, schoolId, staffId, schoolId, staffId,
     ).map((r) => r.id);
   }
 
-  loadStudent(id: number | null): Row {
-    const s = this.db.get(`${STUDENT_SQL} WHERE s.id = ?`, id);
+  loadStudent(id: number | null, schoolId: number): Row {
+    const s = this.db.get(`${STUDENT_SQL} WHERE s.id = ? AND s.school_id = ?`, id, schoolId);
     if (!s) throw notFound('Student not found.');
     return s;
   }
 
   /**
-   * Who may see one student's records:
+   * Who may see one student's records (strictly within the user's own school):
    *  - the student themself, their parent, management, and the office roles;
    *  - a teacher only for sections they teach or are in charge of.
    */
   assertStudentAccess(user: AuthUser, studentId: number | null, { allowOffice = true } = {}): Row {
-    const s = this.loadStudent(studentId);
+    const sid = this.schoolId(user);
+    const s = this.loadStudent(studentId, sid);
     const ok =
       (user.role === 'student' && user.student_id === s.id) ||
       (user.role === 'parent' && !!user.parent_id && user.parent_id === s.parent_id) ||
       MANAGEMENT.includes(user.role) ||
       (allowOffice && ['accountant', 'receptionist'].includes(user.role)) ||
-      (user.role === 'teacher' && this.teacherSectionIds(user.staff_id).includes(s.section_id));
+      (user.role === 'teacher' && this.teacherSectionIds(user.staff_id, sid).includes(s.section_id));
     if (!ok) throw forbidden();
     return s;
   }
 
   assertSectionAccess(user: AuthUser, sectionId: number | null) {
+    const sid = this.schoolId(user);
+    const sec = this.db.get('SELECT id FROM sections WHERE id = ? AND school_id = ?', Number(sectionId), sid);
+    if (!sec) throw notFound('Section not found.');
     if (MANAGEMENT.includes(user.role)) return;
-    if (user.role === 'teacher' && this.teacherSectionIds(user.staff_id).includes(Number(sectionId))) return;
+    if (user.role === 'teacher' && this.teacherSectionIds(user.staff_id, sid).includes(Number(sectionId))) return;
     throw forbidden('You can only work with your own classes.');
   }
 
-  /** Public school profile used on printouts and the sign-in page. */
-  schoolInfo(): Record<string, string> {
-    const s = this.db.allSettings();
-    return Object.fromEntries(SCHOOL_KEYS.map((k) => [k, s[k] ?? '']));
+  /** Public platform info (when schoolId is null) or tenant school profile for printouts and portals. */
+  schoolInfo(schoolId?: number | null): Record<string, string> {
+    if (!schoolId) {
+      return {
+        school_name: 'Ilmora Platform',
+        school_short: 'ILMORA',
+        tagline: 'Dual-Nature School Marketplace & Campus Management OS',
+      };
+    }
+    const s = this.db.allSettings(schoolId);
+    const row = this.db.get<Row>(
+      'SELECT name, short_name, city, address, phone, email, website, principal_name, tagline, affiliation, emis_code, established FROM schools WHERE id = ?',
+      schoolId,
+    );
+    const out = Object.fromEntries(SCHOOL_KEYS.map((k) => [k, s[k] ?? '']));
+    if (row) {
+      out.school_name = out.school_name || row.name || '';
+      out.school_short = out.school_short || row.short_name || '';
+      out.city = out.city || row.city || '';
+      out.address = out.address || row.address || '';
+      out.phone = out.phone || row.phone || '';
+      out.email = out.email || row.email || '';
+      out.website = out.website || row.website || '';
+      out.principal_name = out.principal_name || row.principal_name || '';
+      out.tagline = out.tagline || row.tagline || '';
+      out.affiliation = out.affiliation || row.affiliation || '';
+      out.emis_code = out.emis_code || row.emis_code || '';
+      out.established = out.established || row.established || '';
+    }
+    return out;
   }
 }

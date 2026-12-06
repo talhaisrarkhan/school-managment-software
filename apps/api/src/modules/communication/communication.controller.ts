@@ -11,8 +11,8 @@ export class CommunicationController {
 
   @Get('sms/preview')
   @Roles(MANAGEMENT, 'receptionist')
-  smsPreview(@Query() q: Row) {
-    return this.comm.smsPreview(q);
+  smsPreview(@CurrentUser() user: AuthUser, @Query() q: Row) {
+    return this.comm.smsPreview(user, q);
   }
 
   @Post('sms/send')
@@ -40,8 +40,8 @@ export class CommunicationController {
 
   @Get('leaves/all')
   @Roles(MANAGEMENT)
-  allLeaves(@Query('status') status?: string) {
-    return this.comm.allLeaves(status);
+  allLeaves(@CurrentUser() user: AuthUser, @Query('status') status?: string) {
+    return this.comm.allLeaves(user, status);
   }
 
   @Post('leaves/:id/review')

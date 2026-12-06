@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService, type Row } from '../../database/database.service.js';
+import { AccessService } from '../access/access.service.js';
 import { bad, notFound } from '../../common/errors.js';
 import type { AuthUser } from '../../common/roles.js';
 import { addDays, daysBetween, isDate, today } from '../../common/utils/dates.js';
@@ -9,9 +10,10 @@ const MAX_BOOKS = 3;
 
 @Injectable()
 export class LibraryService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(private readonly db: DatabaseService, private readonly access: AccessService) {}
 
   issue(user: AuthUser, { book_id, borrower_type, student_id, staff_id, due_date }: Row) {
+    const schoolId = this.access.schoolId(user);
     if (!['Student', 'Staff'].includes(borrower_type)) throw bad('Choose whether the borrower is a student or staff member.');
     const sid = borrower_type === 'Student' ? int(student_id) : null;
     const tid = borrower_type === 'Staff' ? int(staff_id) : null;
@@ -19,33 +21,36 @@ export class LibraryService {
     const due = due_date || addDays(today(), 14);
     if (!isDate(due) || due < today()) throw bad('Due date must be today or later.');
     return this.db.tx(() => {
-      const book = this.db.get('SELECT * FROM books WHERE id = ?', int(book_id));
+      const book = this.db.get('SELECT * FROM books WHERE id = ? AND school_id = ?', int(book_id), schoolId);
       if (!book) throw notFound('Book not found.');
+      if (sid && !this.db.get('SELECT 1 FROM students WHERE id = ? AND school_id = ?', sid, schoolId)) throw notFound('Student not found.');
+      if (tid && !this.db.get('SELECT 1 FROM staff WHERE id = ? AND school_id = ?', tid, schoolId)) throw notFound('Staff member not found.');
       if (book.available < 1) throw bad(`All copies of "${book.title}" are issued.`);
-      const active = this.db.num(`SELECT COUNT(*) n FROM book_issues WHERE status = 'Issued' AND ${sid ? 'student_id' : 'staff_id'} = ?`, sid || tid);
+      const active = this.db.num(`SELECT COUNT(*) n FROM book_issues WHERE school_id = ? AND status = 'Issued' AND ${sid ? 'student_id' : 'staff_id'} = ?`, schoolId, sid || tid);
       if (active >= MAX_BOOKS) throw bad(`This borrower already has ${active} books. Limit is ${MAX_BOOKS}.`);
-      const id = this.db.insert('book_issues', { book_id: book.id, borrower_type, student_id: sid, staff_id: tid, issue_date: today(), due_date: due });
-      this.db.run('UPDATE books SET available = available - 1 WHERE id = ?', book.id);
+      const id = this.db.insert('book_issues', { school_id: schoolId, book_id: book.id, borrower_type, student_id: sid, staff_id: tid, issue_date: today(), due_date: due });
+      this.db.run('UPDATE books SET available = available - 1 WHERE id = ? AND school_id = ?', book.id, schoolId);
       this.db.audit(user, 'issue-book', 'book_issues', id, { book: book.title });
       return this.db.get('SELECT * FROM book_issues WHERE id = ?', id);
     });
   }
 
   returnBook(user: AuthUser, id: number, lost: boolean) {
+    const schoolId = this.access.schoolId(user);
     return this.db.tx(() => {
-      const issue = this.db.get('SELECT * FROM book_issues WHERE id = ?', id);
+      const issue = this.db.get('SELECT * FROM book_issues WHERE id = ? AND school_id = ?', id, schoolId);
       if (!issue) throw notFound();
       if (issue.status !== 'Issued') throw bad('This book has already been returned.');
-      const perDay = Number(this.db.getSetting('library_fine_per_day', '10')) || 0;
+      const perDay = Number(this.db.getSetting('library_fine_per_day', '10', schoolId)) || 0;
       const lateDays = Math.max(daysBetween(issue.due_date, today()), 0);
       let fine = round(lateDays * perDay);
       if (lost) {
-        fine += Number(this.db.getSetting('lost_book_fine', '1000')) || 0;
-        this.db.run("UPDATE book_issues SET status = 'Lost', return_date = ?, fine = ? WHERE id = ?", today(), fine, id);
-        this.db.run('UPDATE books SET copies = MAX(copies - 1, 0) WHERE id = ?', issue.book_id);
+        fine += Number(this.db.getSetting('lost_book_fine', '1000', schoolId)) || 0;
+        this.db.run("UPDATE book_issues SET status = 'Lost', return_date = ?, fine = ? WHERE id = ? AND school_id = ?", today(), fine, id, schoolId);
+        this.db.run('UPDATE books SET copies = MAX(copies - 1, 0) WHERE id = ? AND school_id = ?', issue.book_id, schoolId);
       } else {
-        this.db.run("UPDATE book_issues SET status = 'Returned', return_date = ?, fine = ? WHERE id = ?", today(), fine, id);
-        this.db.run('UPDATE books SET available = MIN(available + 1, copies) WHERE id = ?', issue.book_id);
+        this.db.run("UPDATE book_issues SET status = 'Returned', return_date = ?, fine = ? WHERE id = ? AND school_id = ?", today(), fine, id, schoolId);
+        this.db.run('UPDATE books SET available = MIN(available + 1, copies) WHERE id = ? AND school_id = ?', issue.book_id, schoolId);
       }
       this.db.audit(user, lost ? 'book-lost' : 'return-book', 'book_issues', id, { fine });
       return { fine, lateDays };

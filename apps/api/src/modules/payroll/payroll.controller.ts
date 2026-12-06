@@ -18,8 +18,8 @@ export class PayrollController {
 
   @Get('payroll')
   @Roles(FINANCE)
-  list(@Query('month') month?: string) {
-    return this.payroll.list(month);
+  list(@CurrentUser() user: AuthUser, @Query('month') month?: string) {
+    return this.payroll.list(user, month);
   }
 
   @Put('payroll/:id')

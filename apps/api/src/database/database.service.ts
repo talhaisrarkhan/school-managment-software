@@ -9,10 +9,6 @@ import type { AuthUser } from '../common/roles.js';
 /** A result row. Columns vary per query, so rows are loosely typed. */
 export type Row = Record<string, any>;
 
-// Columns added after the first release; ALTER TABLE brings older databases up to date.
-const ADDED_COLUMNS: [table: string, column: string, type: string][] = [['leave_requests', 'review_remarks', 'TEXT']];
-
-// node:sqlite rejects undefined and booleans, so every bound value is normalised.
 function norm(v: unknown): SQLInputValue {
   if (v === undefined || v === '') return null;
   if (typeof v === 'boolean') return v ? 1 : 0;
@@ -43,16 +39,12 @@ export class DatabaseService implements OnModuleDestroy {
     if (this.connection.isOpen) this.connection.close();
   }
 
-  /** Create missing tables and columns. Safe to run on every start. */
+  /** Create missing tables and indexes. Safe to run on every start. */
   migrate() {
     this.connection.exec(fs.readFileSync(path.join(import.meta.dirname, 'schema.sql'), 'utf8'));
-    for (const [table, column, type] of ADDED_COLUMNS) {
-      const has = this.connection.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
-      if (!has) this.connection.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
-    }
   }
 
-  /** Drop every table and recreate the schema (demo reset only). */
+  /** Drop every table and recreate the schema (clean reset). */
   wipe() {
     this.connection.exec('PRAGMA foreign_keys = OFF');
     for (const { name } of this.all("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")) {
@@ -60,7 +52,7 @@ export class DatabaseService implements OnModuleDestroy {
     }
     this.connection.exec('PRAGMA foreign_keys = ON');
     this.migrate();
-    this.logger.warn('Database wiped and schema recreated.');
+    this.logger.warn('Database wiped and clean schema recreated.');
   }
 
   // Arrow properties so services can destructure them: const { all, get } = this.db;
@@ -94,23 +86,46 @@ export class DatabaseService implements OnModuleDestroy {
     }
   };
 
-  getSetting = (key: string, fallback: string | null = null): string => {
-    const row = this.get<{ value: string } | undefined>('SELECT value FROM settings WHERE key = ?', key);
+  getSetting = (key: string, fallback: string | null = null, schoolId = 0): string => {
+    const row = this.get<{ value: string } | undefined>(
+      'SELECT value FROM school_settings WHERE school_id = ? AND key = ?',
+      schoolId,
+      key,
+    );
     return (row ? row.value : fallback) as string;
   };
 
-  allSettings = (): Record<string, string> =>
-    Object.fromEntries(this.all<{ key: string; value: string }>('SELECT key, value FROM settings').map((r) => [r.key, r.value]));
+  allSettings = (schoolId = 0): Record<string, string> =>
+    Object.fromEntries(
+      this.all<{ key: string; value: string }>('SELECT key, value FROM school_settings WHERE school_id = ?', schoolId)
+        .map((r) => [r.key, r.value]),
+    );
 
-  setSetting = (key: string, value: unknown) => {
-    this.run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, String(value ?? ''));
+  setSetting = (key: string, value: unknown, schoolId = 0) => {
+    this.run(
+      'INSERT INTO school_settings (school_id, key, value) VALUES (?, ?, ?) ON CONFLICT(school_id, key) DO UPDATE SET value = excluded.value',
+      schoolId,
+      key,
+      String(value ?? ''),
+    );
   };
 
   /** Append to the audit log. Every change in the system goes through here. */
-  audit = (user: Pick<AuthUser, 'id' | 'username'> | null | undefined, action: string, entity?: string | null, entityId?: number | null, details?: unknown) => {
+  audit = (
+    user: Pick<AuthUser, 'id' | 'username' | 'school_id'> | null | undefined,
+    action: string,
+    entity?: string | null,
+    entityId?: number | null,
+    details?: unknown,
+  ) => {
     this.run(
-      'INSERT INTO audit_log (user_id, username, action, entity, entity_id, details) VALUES (?, ?, ?, ?, ?, ?)',
-      user?.id ?? null, user?.username ?? null, action, entity ?? null, entityId ?? null,
+      'INSERT INTO audit_log (school_id, user_id, username, action, entity, entity_id, details) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      user?.school_id ?? null,
+      user?.id ?? null,
+      user?.username ?? null,
+      action,
+      entity ?? null,
+      entityId ?? null,
       details ? JSON.stringify(details).slice(0, 2000) : null,
     );
   };

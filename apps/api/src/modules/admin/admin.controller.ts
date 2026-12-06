@@ -16,8 +16,8 @@ export class AdminController {
 
   @Get('settings')
   @Roles(MANAGEMENT, 'accountant')
-  settings() {
-    return this.admin.getSettings();
+  settings(@CurrentUser() user: AuthUser) {
+    return this.admin.getSettings(user);
   }
 
   @Put('settings')
@@ -41,7 +41,7 @@ export class AdminController {
   }
 
   @Get('admin/backup')
-  @Roles('admin')
+  @Roles('superadmin')
   backup(@CurrentUser() user: AuthUser, @Res() res: Response) {
     const { file, name } = this.admin.createBackup(user);
     res.download(file, name);

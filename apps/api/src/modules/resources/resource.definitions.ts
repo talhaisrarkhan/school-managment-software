@@ -3,11 +3,13 @@
 // to the web and mobile apps so they can build forms and tables.
 import type { AccessService } from '../access/access.service.js';
 import type { DatabaseService } from '../../database/database.service.js';
-import { ROLES, STAFF_ROLES, MANAGEMENT as M } from '../../common/roles.js';
+import { ROLES, STAFF_ROLES, MANAGEMENT as M, type AuthUser } from '../../common/roles.js';
 import { bad } from '../../common/errors.js';
 import { today } from '../../common/utils/dates.js';
 import { hashPassword } from '../../common/utils/passwords.js';
 import type { FieldDef, FieldType, ResourceDef } from './resource.types.js';
+
+const CAMPUS_EVERYONE = [...STAFF_ROLES, 'student', 'parent'] as const;
 
 const f = (name: string, label: string, type: FieldType = 'text', extra: Partial<FieldDef> = {}): FieldDef => ({ name, label, type, ...extra });
 const req = { required: true };
@@ -57,16 +59,16 @@ export const LABEL_SQL: Record<string, string> = {
 
 type Def = Omit<ResourceDef, 'key' | 'table'> & { table?: string };
 
-export function nextAdmissionNo(db: DatabaseService): string {
+export function nextAdmissionNo(db: DatabaseService, schoolId: number): string {
   const prefix = `ADM-${new Date().getFullYear()}-`;
-  const last = db.get('SELECT admission_no FROM students WHERE admission_no LIKE ? ORDER BY admission_no DESC LIMIT 1', `${prefix}%`);
+  const last = db.get('SELECT admission_no FROM students WHERE school_id = ? AND admission_no LIKE ? ORDER BY admission_no DESC LIMIT 1', schoolId, `${prefix}%`);
   const n = last ? Number.parseInt(last.admission_no.slice(prefix.length), 10) + 1 : 1;
   return `${prefix}${String(n).padStart(4, '0')}`;
 }
 
 export function createResourceDefinitions(db: DatabaseService, access: AccessService): Record<string, ResourceDef> {
   const { get } = db;
-  const teacherSectionIds = (staffId: number | null) => access.teacherSectionIds(staffId);
+  const teacherSectionIds = (user: AuthUser) => access.teacherSectionIds(user.staff_id, access.schoolId(user));
 
   const defs: Record<string, Def> = {
     academic_sessions: {
@@ -78,8 +80,8 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
         f('end_date', 'Ends', 'date', { ...req, ...L }),
         f('is_current', 'Current session', 'bool', L),
       ],
-      afterSave(row) {
-        if (row.is_current) return [['UPDATE academic_sessions SET is_current = 0 WHERE id <> ?', row.id]];
+      afterSave(row, user) {
+        if (row.is_current) return [['UPDATE academic_sessions SET is_current = 0 WHERE school_id = ? AND id <> ?', access.schoolId(user), row.id]];
       },
     },
   
@@ -100,7 +102,7 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
     sections: {
       label: 'Sections', singular: 'Section', read: STAFF_ROLES, write: M,
       orderBy: '(SELECT sort_order FROM classes c WHERE c.id = t.class_id), t.name',
-      scope: (u) => (u.role === 'teacher' ? { where: `t.id IN (${inList(teacherSectionIds(u.staff_id))})` } : null),
+      scope: (u) => (u.role === 'teacher' ? { where: `t.id IN (${inList(teacherSectionIds(u))})` } : null),
       filters: ['class_id'],
       fields: [
         ref('class_id', 'Class', 'classes', { ...req, ...L }),
@@ -128,7 +130,7 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
     allocations: {
       label: 'Subject Allocation', singular: 'Allocation', read: STAFF_ROLES, write: M,
       orderBy: 't.section_id, t.subject_id', filters: ['section_id', 'teacher_id', 'subject_id'],
-      scope: (u) => (u.role === 'teacher' ? { where: `t.section_id IN (${inList(teacherSectionIds(u.staff_id))})` } : null),
+      scope: (u) => (u.role === 'teacher' ? { where: `t.section_id IN (${inList(teacherSectionIds(u))})` } : null),
       fields: [
         ref('section_id', 'Class / Section', 'sections', { ...req, ...L }),
         ref('subject_id', 'Subject', 'subjects', { ...req, ...L }),
@@ -190,10 +192,11 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
         f('status', 'Status', 'select', { ...L, options: ['Active', 'On Leave', 'Resigned', 'Terminated'] }),
       ],
       beforeSave(row, user, existing) {
+        const sid = access.schoolId(user);
         if (!existing && !row.employee_no) {
-          const n = get('SELECT COUNT(*) n FROM staff').n + 1;
+          const n = get('SELECT COUNT(*) n FROM staff WHERE school_id = ?', sid).n + 1;
           row.employee_no = `EMP-${String(n).padStart(4, '0')}`;
-          while (get('SELECT 1 FROM staff WHERE employee_no = ?', row.employee_no)) row.employee_no += 'A';
+          while (get('SELECT 1 FROM staff WHERE school_id = ? AND employee_no = ?', sid, row.employee_no)) row.employee_no += 'A';
         }
       },
       inUse: [{ sql: 'SELECT COUNT(*) n FROM payroll WHERE staff_id = ?', label: 'payroll records' }],
@@ -224,7 +227,7 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
       search: ['name', 'admission_no', 'father_name', 'b_form', 'phone', 'roll_no'],
       filters: ['section_id', 'status', 'gender', 'route_id', 'room_id', 'parent_id'],
       scope(u) {
-        if (u.role === 'teacher') return { where: `t.section_id IN (${inList(teacherSectionIds(u.staff_id))})` };
+        if (u.role === 'teacher') return { where: `t.section_id IN (${inList(teacherSectionIds(u))})` };
         if (u.role === 'transport') return { where: 't.route_id IS NOT NULL' };
         if (u.role === 'warden') return { where: 't.room_id IS NOT NULL' };
         return null;
@@ -255,7 +258,7 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
         f('leaving_date', 'Leaving date', 'date'),
       ],
       beforeSave(row, user, existing) {
-        if (!existing && !row.admission_no) row.admission_no = nextAdmissionNo(db);
+        if (!existing && !row.admission_no) row.admission_no = nextAdmissionNo(db, access.schoolId(user));
         if (!existing && !row.admission_date) row.admission_date = today();
         if (!existing && !row.status) row.status = 'Active';
       },
@@ -266,10 +269,11 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
       label: 'Users & Logins', singular: 'User', read: ['admin'], write: ['admin'],
       orderBy: "CASE t.role WHEN 'admin' THEN 0 WHEN 'principal' THEN 1 WHEN 'teacher' THEN 3 WHEN 'student' THEN 8 WHEN 'parent' THEN 9 ELSE 2 END, t.username",
       search: ['username', 'full_name', 'email', 'phone'], filters: ['role', 'active'],
+      scope: () => ({ where: "t.role <> 'superadmin'" }),
       fields: [
         f('username', 'Username', 'text', { ...req, ...L }),
         f('password', 'Password', 'password', { virtual: true, help: 'Required for new users. Leave blank to keep the current password.' }),
-        f('role', 'Role', 'select', { ...req, ...L, options: ROLES }),
+        f('role', 'Role', 'select', { ...req, ...L, options: ROLES.filter((r) => r !== 'superadmin') }),
         f('full_name', 'Full name', 'text', { ...req, ...L }),
         f('email', 'Email', 'email'),
         f('phone', 'Mobile', 'phone'),
@@ -280,6 +284,9 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
         f('last_login', 'Last login', 'text', { ...L, readonly: true }),
       ],
       beforeSave(row, user, existing) {
+        if (existing?.role === 'superadmin' || row.role === 'superadmin') {
+          throw bad('Superadmin accounts cannot be modified here.');
+        }
         if (!existing && !row.password) throw bad('Password is required for a new user.');
         if (row.password) {
           if (String(row.password).length < 6) throw bad('Password must be at least 6 characters.');
@@ -292,6 +299,7 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
         if (!existing && row.active == null) row.active = 1;
       },
       beforeDelete(existing, user) {
+        if (existing.role === 'superadmin') throw bad('Superadmin accounts cannot be deleted here.');
         if (existing.id === user.id) throw bad('You cannot delete your own account.');
       },
       hiddenCols: ['password_hash'],
@@ -355,7 +363,7 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
     },
   
     books: {
-      label: 'Library Books', singular: 'Book', read: ROLES, write: [...M, 'librarian'],
+      label: 'Library Books', singular: 'Book', read: CAMPUS_EVERYONE, write: [...M, 'librarian'],
       orderBy: 't.title', search: ['title', 'author', 'isbn', 'accession_no', 'publisher'], filters: ['category', 'language'],
       fields: [
         f('accession_no', 'Accession #', 'text', { ...L, help: 'Leave blank to auto-generate' }),
@@ -370,10 +378,11 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
         f('available', 'Available', 'number', { ...L, readonly: true }),
       ],
       beforeSave(row, user, existing) {
+        const sid = access.schoolId(user);
         const copies = Number(row.copies ?? existing?.copies ?? 1);
         if (!existing) {
           row.available = copies;
-          if (!row.accession_no) row.accession_no = `LIB-${String(get('SELECT COUNT(*) n FROM books').n + 1).padStart(5, '0')}`;
+          if (!row.accession_no) row.accession_no = `LIB-${String(get('SELECT COUNT(*) n FROM books WHERE school_id = ?', sid).n + 1).padStart(5, '0')}`;
         } else {
           const issued = existing.copies - existing.available;
           if (copies < issued) throw bad(`${issued} copies are currently issued; total copies cannot be lower than that.`);
@@ -518,7 +527,7 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
     },
   
     events: {
-      label: 'Events & Holidays', singular: 'Event', read: ROLES, write: M,
+      label: 'Events & Holidays', singular: 'Event', read: CAMPUS_EVERYONE, write: M,
       orderBy: 't.start_date', filters: ['type'],
       fields: [
         f('title', 'Title', 'text', { ...req, ...L }),
@@ -560,7 +569,7 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
     homework: {
       label: 'Homework / Diary', singular: 'Homework', read: [...M, 'teacher'], write: [...M, 'teacher'],
       orderBy: 't.date DESC, t.id DESC', filters: ['section_id', 'subject_id'], search: ['title', 'details'],
-      scope: (u) => (u.role === 'teacher' ? { where: `t.section_id IN (${inList(teacherSectionIds(u.staff_id))})` } : null),
+      scope: (u) => (u.role === 'teacher' ? { where: `t.section_id IN (${inList(teacherSectionIds(u))})` } : null),
       fields: [
         ref('section_id', 'Class / Section', 'sections', { ...req, ...L }),
         ref('subject_id', 'Subject', 'subjects', L),
@@ -572,7 +581,7 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
       ],
       beforeSave(row, user, existing) {
         if (user.role === 'teacher') {
-          if (!teacherSectionIds(user.staff_id).includes(Number(row.section_id ?? existing?.section_id))) {
+          if (!teacherSectionIds(user).includes(Number(row.section_id ?? existing?.section_id))) {
             throw bad('You can only post homework for your own classes.');
           }
           if (existing && existing.teacher_id !== user.staff_id) throw bad('You can only edit homework you posted.');
@@ -651,7 +660,7 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
     },
   
     audit_log: {
-      label: 'Audit Log', singular: 'Entry', read: ['admin'], write: [], readOnly: true, orderBy: 't.id DESC',
+      label: 'Audit Log', singular: 'Entry', read: ['admin', 'superadmin'], write: [], readOnly: true, orderBy: 't.id DESC',
       search: ['username', 'action', 'entity', 'details'], filters: ['entity', 'action'],
       fields: [
         f('at', 'When', 'text', L),

@@ -16,14 +16,14 @@ const canRead = (def: ResourceDef, u: AuthUser) => def.read.includes(u.role);
 const canWrite = (def: ResourceDef, u: AuthUser) => !def.readOnly && def.write.includes(u.role);
 
 /**
- * Generic, permission-aware CRUD for every module declared in resource.definitions.ts.
+ * Generic, permission-aware, tenant-scoped CRUD for every module declared in resource.definitions.ts.
  * SQL identifiers only ever come from those server-side definitions; user input is always bound.
  */
 @Injectable()
 export class ResourcesService {
   readonly defs: Record<string, ResourceDef>;
 
-  constructor(private readonly db: DatabaseService, access: AccessService) {
+  constructor(private readonly db: DatabaseService, private readonly access: AccessService) {
     this.defs = createResourceDefinitions(db, access);
   }
 
@@ -48,13 +48,14 @@ export class ResourcesService {
     return { resources };
   }
 
-  /** Lookup options for dropdowns (staff only). */
+  /** Lookup options for dropdowns (staff only, strictly scoped to the caller's school). */
   options(user: AuthUser, key: string, query: Query) {
     if (!STAFF_ROLES.includes(user.role)) throw forbidden();
+    const sid = this.access.schoolId(user);
     const def = this.resource(key);
     const scope = def.scope?.(user);
-    const parts = ['1=1'];
-    const params: unknown[] = [];
+    const parts = ['r.school_id = ?'];
+    const params: unknown[] = [sid];
     if (scope?.where) { parts.push(`(${scope.where.replace(/\bt\./g, 'r.')})`); params.push(...(scope.params || [])); }
     const names = new Set(realFields(def).map((fd) => fd.name));
     for (const [k, v] of Object.entries(query)) {
@@ -96,12 +97,15 @@ export class ResourcesService {
 
   create(user: AuthUser, key: string, body: Row) {
     const def = this.writable(user, key);
+    const sid = this.access.schoolId(user);
     const row = this.coerce(def, body || {}, null);
+    row.school_id = sid;
+    this.assertRefsBelongToSchool(def, row, sid);
     const id = this.db.tx(() => {
       def.beforeSave?.(row, user, null);
       def.validate?.(row);
       const newId = this.db.insert(def.table, this.pick(def, row));
-      this.runAfter(def, { ...row, id: newId });
+      this.runAfter(def, { ...row, id: newId }, user);
       this.db.audit(user, 'create', def.key, newId, def.key === 'users' ? { username: row.username, role: row.role } : undefined);
       return newId;
     });
@@ -110,16 +114,20 @@ export class ResourcesService {
 
   update(user: AuthUser, key: string, id: number | null, body: Row) {
     const def = this.writable(user, key);
-    const existing = this.db.get(`SELECT * FROM ${def.table} WHERE id = ?`, id);
+    const sid = this.access.schoolId(user);
+    const existing = this.db.get(`SELECT * FROM ${def.table} WHERE id = ? AND school_id = ?`, id, sid);
     if (!existing || !this.loadOne(def, user, id)) throw notFound();
     const row = this.coerce(def, body || {}, existing);
+    row.school_id = sid;
+    this.assertRefsBelongToSchool(def, row, sid);
     this.db.tx(() => {
       def.beforeSave?.(row, user, existing);
       def.validate?.({ ...existing, ...row, id });
       const data = this.pick(def, row);
+      delete data.school_id; // school_id is immutable once created
       const cols = Object.keys(data);
-      if (cols.length) this.db.run(`UPDATE ${def.table} SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`, ...cols.map((c) => data[c]), id);
-      this.runAfter(def, { ...existing, ...row, id });
+      if (cols.length) this.db.run(`UPDATE ${def.table} SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ? AND school_id = ?`, ...cols.map((c) => data[c]), id, sid);
+      this.runAfter(def, { ...existing, ...row, id }, user);
       this.db.audit(user, 'update', def.key, id, def.key === 'users'
         ? { fields: cols.filter((c) => c !== 'password_hash'), passwordChanged: cols.includes('password_hash') }
         : { fields: cols });
@@ -129,7 +137,8 @@ export class ResourcesService {
 
   remove(user: AuthUser, key: string, id: number | null) {
     const def = this.writable(user, key);
-    const existing = this.db.get(`SELECT * FROM ${def.table} WHERE id = ?`, id);
+    const sid = this.access.schoolId(user);
+    const existing = this.db.get(`SELECT * FROM ${def.table} WHERE id = ? AND school_id = ?`, id, sid);
     if (!existing || !this.loadOne(def, user, id)) throw notFound();
     for (const check of def.inUse || []) {
       const n = this.db.num(check.sql, id);
@@ -137,7 +146,7 @@ export class ResourcesService {
     }
     def.beforeDelete?.(existing, user);
     this.db.tx(() => {
-      this.db.run(`DELETE FROM ${def.table} WHERE id = ?`, id);
+      this.db.run(`DELETE FROM ${def.table} WHERE id = ? AND school_id = ?`, id, sid);
       this.db.audit(user, 'delete', def.key, id);
     });
     return { ok: true };
@@ -187,6 +196,16 @@ export class ResourcesService {
 
   // ── internals ──
 
+  private assertRefsBelongToSchool(def: ResourceDef, row: Row, schoolId: number) {
+    for (const fd of realFields(def)) {
+      if (fd.type !== 'ref' || !fd.ref || row[fd.name] == null) continue;
+      const refDef = this.defs[fd.ref];
+      if (!refDef) continue;
+      const exists = this.db.get(`SELECT 1 FROM ${refDef.table} WHERE id = ? AND school_id = ?`, row[fd.name], schoolId);
+      if (!exists) throw bad(`Selected ${fd.label.toLowerCase()} was not found in your institution.`, { [fd.name]: 'Invalid selection' });
+    }
+  }
+
   private readable(user: AuthUser, key: string) {
     const def = this.resource(key);
     if (!canRead(def, user)) throw forbidden();
@@ -199,9 +218,9 @@ export class ResourcesService {
     return def;
   }
 
-  /** Keep only real columns (plus server-managed hidden columns). */
+  /** Keep only real columns (plus server-managed hidden columns and school_id). */
   private pick(def: ResourceDef, row: Row): Row {
-    const allowed = new Set([...realFields(def).map((fd) => fd.name), ...(def.hiddenCols || [])]);
+    const allowed = new Set([...realFields(def).map((fd) => fd.name), ...(def.hiddenCols || []), 'school_id']);
     return Object.fromEntries(Object.entries(row).filter(([c]) => allowed.has(c)));
   }
 
@@ -220,6 +239,12 @@ export class ResourcesService {
   private whereFor(def: ResourceDef, user: AuthUser, query: Query) {
     const parts = ['1=1'];
     const params: unknown[] = [];
+
+    if (!(user.role === 'superadmin' && def.key === 'audit_log')) {
+      parts.push('t.school_id = ?');
+      params.push(this.access.schoolId(user));
+    }
+
     const scope = def.scope?.(user);
     if (scope?.where) { parts.push(`(${scope.where})`); params.push(...(scope.params || [])); }
 
@@ -248,7 +273,7 @@ export class ResourcesService {
     return this.db.get(`${this.selectSql(def)} WHERE ${where} AND t.id = ?`, ...params, id);
   }
 
-  private runAfter(def: ResourceDef, row: Row) {
-    for (const [sql, ...params] of def.afterSave?.(row) || []) this.db.run(sql, ...params);
+  private runAfter(def: ResourceDef, row: Row, user: AuthUser) {
+    for (const [sql, ...params] of def.afterSave?.(row, user) || []) this.db.run(sql, ...params);
   }
 }

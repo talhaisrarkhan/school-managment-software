@@ -19,6 +19,7 @@ import { FeesModule } from './modules/fees/fees.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { LibraryModule } from './modules/library/library.module.js';
 import { PayrollModule } from './modules/payroll/payroll.module.js';
+import { PlatformModule } from './modules/platform/platform.module.js';
 import { PortalModule } from './modules/portal/portal.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { ResourcesModule } from './modules/resources/resources.module.js';
@@ -57,6 +58,7 @@ export const CORE_IMPORTS = [
     PayrollModule,
     LibraryModule,
     CommunicationModule,
+    PlatformModule,
     PortalModule,
     ReportsModule,
   ],

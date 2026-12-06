@@ -47,5 +47,5 @@ export interface ResourceDef {
   beforeSave?: (row: Row, user: AuthUser, existing: Row | null) => void;
   beforeDelete?: (existing: Row, user: AuthUser) => void;
   /** Follow-up statements to run in the same transaction: [sql, ...params]. */
-  afterSave?: (row: Row) => [string, ...unknown[]][] | undefined;
+  afterSave?: (row: Row, user: AuthUser) => [string, ...unknown[]][] | undefined;
 }

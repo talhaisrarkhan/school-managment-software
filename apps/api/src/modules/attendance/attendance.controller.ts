@@ -28,8 +28,8 @@ export class AttendanceController {
 
   @Get('staff')
   @Roles(MANAGEMENT)
-  staff(@Query('date') date?: string) {
-    return this.attendance.staffSheet(date);
+  staff(@CurrentUser() user: AuthUser, @Query('date') date?: string) {
+    return this.attendance.staffSheet(user, date);
   }
 
   @Post('staff')

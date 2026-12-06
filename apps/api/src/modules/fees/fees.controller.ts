@@ -26,14 +26,14 @@ export class FeesController {
 
   @Get('generate/preview')
   @Roles(CASHIERS)
-  preview(@Query() q: Record<string, string>) {
-    return this.fees.previewGeneration(q);
+  preview(@CurrentUser() user: AuthUser, @Query() q: Record<string, string>) {
+    return this.fees.previewGeneration(user, q);
   }
 
   @Get('invoices')
   @Roles(FINANCE)
-  invoices(@Query() q: Record<string, string>) {
-    return this.fees.listInvoices(q);
+  invoices(@CurrentUser() user: AuthUser, @Query() q: Record<string, string>) {
+    return this.fees.listInvoices(user, q);
   }
 
   @Get('invoices/:id')
@@ -46,7 +46,7 @@ export class FeesController {
   @HttpCode(200)
   pay(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body({ schema: paymentSchema }) body: z.infer<typeof paymentSchema>) {
     const out = this.fees.recordPayment(id, body, user);
-    return { ...out, ...this.fees.invoiceDetail(id) };
+    return { ...out, ...this.fees.invoiceDetail(user, id) };
   }
 
   @Post('invoices/:id/cancel')
@@ -63,8 +63,8 @@ export class FeesController {
 
   @Get('defaulters')
   @Roles(FINANCE, 'receptionist')
-  defaulters(@Query() q: Record<string, string>) {
-    return this.fees.defaulters(q);
+  defaulters(@CurrentUser() user: AuthUser, @Query() q: Record<string, string>) {
+    return this.fees.defaulters(user, q);
   }
 
   @Post('defaulters/remind')
@@ -76,13 +76,13 @@ export class FeesController {
 
   @Get('collection')
   @Roles(FINANCE)
-  collection(@Query() q: Record<string, string>) {
-    return this.fees.collection(q);
+  collection(@CurrentUser() user: AuthUser, @Query() q: Record<string, string>) {
+    return this.fees.collection(user, q);
   }
 
   @Get('summary')
   @Roles(FINANCE)
-  summary(@Query() q: Record<string, string>) {
-    return this.fees.summary(q);
+  summary(@CurrentUser() user: AuthUser, @Query() q: Record<string, string>) {
+    return this.fees.summary(user, q);
   }
 }

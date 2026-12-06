@@ -21,9 +21,33 @@ export class AuthService {
     const key = `${username.toLowerCase()}|${ip}`;
     this.attempts.assertNotLocked(key);
     const user = this.db.get('SELECT * FROM users WHERE username = ?', username);
-    if (!user || !checkPassword(password, user.password_hash)) {
+    if (!user) {
+      // A school that registered but is not approved yet has no user row. Its applicant may learn
+      // the registration status, but only after proving the password chosen at signup.
+      const application = this.db.get(
+        "SELECT name, status, rejection_reason, pending_password_hash FROM schools WHERE LOWER(admin_username) = LOWER(?) AND status IN ('Pending','Rejected') ORDER BY id DESC LIMIT 1",
+        username,
+      );
+      if (application?.pending_password_hash && checkPassword(password, application.pending_password_hash)) {
+        this.attempts.clear(key);
+        if (application.status === 'Pending') {
+          throw new AppException(403, `Registration for "${application.name}" is awaiting approval. You can sign in once it is approved.`);
+        }
+        const why = application.rejection_reason ? ` Reason: ${application.rejection_reason}` : '';
+        throw new AppException(403, `Registration for "${application.name}" was declined.${why}`);
+      }
       this.attempts.recordFailure(key);
       throw new AppException(401, 'Incorrect username or password.');
+    }
+    if (!checkPassword(password, user.password_hash)) {
+      this.attempts.recordFailure(key);
+      throw new AppException(401, 'Incorrect username or password.');
+    }
+    if (user.school_id) {
+      const school = this.db.get('SELECT name, status, rejection_reason FROM schools WHERE id = ?', user.school_id);
+      if (school && school.status !== 'Approved') {
+        throw new AppException(403, `Access for "${school.name}" is currently ${school.status.toLowerCase()}. Please contact the platform Superadmin.`);
+      }
     }
     if (!user.active) throw new AppException(403, 'This account has been disabled. Please contact the school office.');
     this.attempts.clear(key);
@@ -34,7 +58,22 @@ export class AuthService {
   }
 
   me(user: AuthUser) {
-    return { user, profile: this.profileFor(user), school: this.access.schoolInfo() };
+    if (user.role === 'superadmin') {
+      return {
+        user,
+        profile: { superadmin: true },
+        school: {
+          school_name: 'Ilmora Platform HQ',
+          school_short: 'ILMORA',
+          tagline: 'Marketplace & Multi-Campus Control',
+        },
+      };
+    }
+    return {
+      user,
+      profile: this.profileFor(user),
+      school: this.access.schoolInfo(user.school_id),
+    };
   }
 
   changePassword(user: AuthUser, { current, next }: ChangePasswordDto) {
@@ -47,12 +86,18 @@ export class AuthService {
 
   private profileFor(user: AuthUser) {
     const { get, all } = this.db;
-    if (user.staff_id) return { staff: get('SELECT id, employee_no, name, designation, department, phone, email, staff_type FROM staff WHERE id = ?', user.staff_id) };
-    if (user.student_id) return { student: get(`${STUDENT_SQL} WHERE s.id = ?`, user.student_id) };
+    const sid = user.school_id;
+    if (!sid) return {};
+    if (user.staff_id) {
+      return { staff: get('SELECT id, employee_no, name, designation, department, phone, email, staff_type FROM staff WHERE id = ? AND school_id = ?', user.staff_id, sid) };
+    }
+    if (user.student_id) {
+      return { student: get(`${STUDENT_SQL} WHERE s.id = ? AND s.school_id = ?`, user.student_id, sid) };
+    }
     if (user.parent_id) {
       return {
-        parent: get('SELECT id, father_name, father_phone, father_cnic, email FROM parents WHERE id = ?', user.parent_id),
-        children: all(`${STUDENT_SQL} WHERE s.parent_id = ? AND s.status = 'Active' ORDER BY c.sort_order`, user.parent_id),
+        parent: get('SELECT id, father_name, father_phone, father_cnic, email FROM parents WHERE id = ? AND school_id = ?', user.parent_id, sid),
+        children: all(`${STUDENT_SQL} WHERE s.parent_id = ? AND s.school_id = ? AND s.status = 'Active' ORDER BY c.sort_order`, user.parent_id, sid),
       };
     }
     return {};

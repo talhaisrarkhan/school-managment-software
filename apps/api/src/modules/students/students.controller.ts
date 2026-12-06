@@ -44,7 +44,7 @@ export class StudentsController {
 
   @Get('certificates/:id/print')
   @Roles(MANAGEMENT, 'receptionist')
-  certificate(@Param('id', ParseIntPipe) id: number) {
-    return this.students.certificate(id);
+  certificate(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
+    return this.students.certificate(user, id);
   }
 }

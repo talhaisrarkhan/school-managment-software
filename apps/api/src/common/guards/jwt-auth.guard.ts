@@ -30,9 +30,17 @@ export class JwtAuthGuard implements CanActivate {
     } catch {
       throw unauthorized('Your session has expired. Please sign in again.');
     }
-    const user = this.db.get('SELECT * FROM users WHERE id = ?', payload.sub);
+    // The tenant comes from the stored user row, never from the request. A school that is no longer
+    // approved (suspended, rejected, deleted) loses access immediately, not when the token expires.
+    const user = this.db.get(
+      `SELECT u.*, s.status AS school_status FROM users u LEFT JOIN schools s ON s.id = u.school_id WHERE u.id = ?`,
+      payload.sub,
+    );
     if (!user || !user.active) throw unauthorized('This account is disabled.');
-    const { password_hash: _hash, ...safe } = user;
+    if (user.role !== 'superadmin' && user.school_status !== 'Approved') {
+      throw unauthorized('Your institution does not have access right now. Please contact the platform administrator.');
+    }
+    const { password_hash: _hash, school_status: _status, ...safe } = user;
     req.user = safe as AuthUser;
     return true;
   }
