@@ -158,13 +158,26 @@ npm run native-assets --prefix legacy/web
 npm test     # API end-to-end tests
 ```
 
-The tests run against a throwaway database and cover:
-- signup and approval;
-- marketplace privacy;
-- isolation between schools;
-- superadmin permissions;
-- partial edits;
-- suspension and deletion.
+The tests run against throwaway databases. There are three suites, 52 tests in all:
+
+- `platform`:
+  - signup and approval;
+  - marketplace privacy;
+  - partial edits;
+  - suspension and deletion;
+  - superadmin permissions;
+  - backup access.
+- `workflows`:
+  - fills every management module in two schools and checks that neither can read, list, edit or delete the other's rows;
+  - runs admission, fees and payment, attendance, marks and results, payroll, library, certificates, and the parent portal and leave;
+  - probes every endpoint that takes an ID with the other school's IDs.
+- `security`:
+  - 401 on all private routes, including forged and `alg=none` tokens;
+  - role checks;
+  - injection-style input;
+  - malformed and oversized bodies;
+  - security headers and CORS;
+  - login lockout.
 
 ## Configuration (environment variables)
 

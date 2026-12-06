@@ -18,7 +18,7 @@ BOOTSTRAP_SUPERADMIN_PASSWORD='new-password' npm run bootstrap -- --reset-passwo
 ## Tests
 
 ```bash
-npm test          # builds the API and runs the e2e suite against a throwaway database
+npm test          # builds the API, then runs the platform, workflows and security e2e suites (52 tests)
 ```
 
 ## Suspending or removing a school
