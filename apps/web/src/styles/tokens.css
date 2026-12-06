@@ -1,67 +1,47 @@
 /*
- * Ilmora design tokens — Crimson Noir.
- * Near-black warm surfaces, white type, one grass-green accent (#4FC34A, red kept for errors), teal for status, Manrope + Geist Mono.
- * The --cn-* tokens are the design system; the older semantic names below are mapped onto them so every
- * component (and inline style) follows one palette.
+ * Ilmora design tokens — Crimson Noir layout with switchable mode and accent.
+ *
+ * <html data-theme="dark|light" data-accent="green|crimson|blue|violet|amber"> is set before first paint
+ * (lib/theme-boot.js) and changed from the theme menu (components/ThemeMenu.jsx).
+ *
+ *  1. Fixed tokens: type, radius, motion, layout. Same in every theme.
+ *  2. Accent sets: five raw colours per accent; every glow, gradient, tint and chart colour is derived from them.
+ *  3. Ink sets: text, lines, surfaces. Dark is the default; light swaps them.
+ *     Brand panels (hero, crimson/green panels, photo overlays) stay "dark islands" in light mode, so their
+ *     white type keeps its contrast.
+ * Red (--cn-danger*) is reserved for errors, deletes and absences in every accent.
  */
+
+/* ---------- 1. fixed tokens + accent-derived values ---------- */
 :root {
-  color-scheme: dark;
-
-  /* ---------- Crimson Noir: surfaces ---------- */
-  --cn-bg: #050303;
-  --cn-surface-1: #0e0e0e;
-  --cn-surface-2: #111111;
-  --cn-surface-3: #181818;
-  --cn-surface-4: #1a1a1a;
-  --cn-surface-5: #1e1d1d;
-  --cn-surface-6: #202020;
-  --cn-surface-7: #262626;
-  --cn-surface-btn: #4e4e4e;
-
-  /* text */
-  --cn-text: #ffffff;
-  --cn-text-75: rgba(255, 255, 255, 0.75);
-  --cn-text-50: rgba(255, 255, 255, 0.5);
-  --cn-text-muted: #9b9a9a;
-  --cn-text-dim: #5a5a5a;
-  --cn-text-ghost: #3a3a3a;
-
-  /* brand: grass green (glows, active states, highlights) */
+  /* default accent (grass green); [data-accent] below overrides these five */
   --cn-brand: #4fc34a;
   --cn-brand-600: #2e9c36;
   --cn-brand-deep: #13521f;
-  --cn-brand-light: #8be07c;
-  --cn-moss-1: #24402a;
-  --cn-moss-2: #18301e;
-  --cn-brand-soft: rgba(79, 195, 74, 0.15);
-  --cn-brand-border: rgba(79, 195, 74, 0.45);
-  /* danger stays red so errors never read as brand */
+  --cn-brand-tint: #8be07c; /* readable brand text on dark */
+  --cn-brand-shade: #1f7a2c; /* readable brand text on light */
+  --cn-on-brand: #04170a; /* text on a solid brand fill */
+
+  --cn-brand-soft: color-mix(in srgb, var(--cn-brand) 15%, transparent);
+  --cn-brand-border: color-mix(in srgb, var(--cn-brand) 45%, transparent);
+  --cn-moss-1: color-mix(in srgb, var(--cn-brand-deep) 70%, #262626);
+  --cn-moss-2: color-mix(in srgb, var(--cn-brand-deep) 55%, #0e0e0e);
+
   --cn-danger: #ea2845;
   --cn-danger-light: #ff6b81;
   --cn-danger-soft: rgba(234, 40, 69, 0.15);
   --cn-teal: #3fb9a5;
   --cn-amber: #ffa657;
 
-  /* lines */
-  --cn-line-05: rgba(255, 255, 255, 0.05);
-  --cn-line-10: rgba(255, 255, 255, 0.1);
-  --cn-line-12: rgba(255, 255, 255, 0.12);
-  --cn-line-15: rgba(255, 255, 255, 0.15);
-  --cn-line-20: rgba(255, 255, 255, 0.2);
-  --cn-line-25: rgba(255, 255, 255, 0.25);
-
-  /* gradients */
+  /* brand gradients (panels are dark islands in both modes) */
   --cn-grad-hero:
-    radial-gradient(120% 90% at 0% 0%, #2e9c36 0%, rgba(19, 82, 31, 0.85) 30%, transparent 60%),
-    radial-gradient(90% 80% at 100% 100%, #1d6b2a 0%, rgba(19, 82, 31, 0.6) 35%, transparent 70%),
-    linear-gradient(90deg, #050303 0%, #13521f 50%, #050303 100%);
-  --cn-grad-band: linear-gradient(to right in oklab, #050303 0%, #13521f 50%, #050303 100%);
-  --cn-grad-wine: linear-gradient(135deg, #24402a 0%, #18301e 100%);
-  --cn-grad-crimson-panel: radial-gradient(circle at 50% 40%, #a6e39a 0%, #3fa046 30%, #1d6b2a 100%);
+    radial-gradient(120% 90% at 0% 0%, var(--cn-brand-600) 0%, color-mix(in srgb, var(--cn-brand-deep) 85%, transparent) 30%, transparent 60%),
+    radial-gradient(90% 80% at 100% 100%, color-mix(in srgb, var(--cn-brand-600) 55%, var(--cn-brand-deep)) 0%, color-mix(in srgb, var(--cn-brand-deep) 60%, transparent) 35%, transparent 70%),
+    linear-gradient(90deg, #050303 0%, var(--cn-brand-deep) 50%, #050303 100%);
+  --cn-grad-band: linear-gradient(to right in oklab, #050303 0%, var(--cn-brand-deep) 50%, #050303 100%);
+  --cn-grad-wine: linear-gradient(135deg, var(--cn-moss-1) 0%, var(--cn-moss-2) 100%);
+  --cn-grad-crimson-panel: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--cn-brand) 50%, #fff) 0%, color-mix(in srgb, var(--cn-brand-600) 85%, #fff) 30%, color-mix(in srgb, var(--cn-brand-600) 45%, var(--cn-brand-deep)) 100%);
   --cn-grad-steel-panel: radial-gradient(circle at 50% 30%, #9a9a9a 0%, #4a4a4a 45%, #1a1a1a 100%);
-  --cn-grad-card: linear-gradient(#1b1a1a, #0e0e0e);
-  --cn-grad-widget: linear-gradient(#161414, #100e0e);
-  --cn-grad-glass: linear-gradient(to top, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 100%);
   --cn-grad-text-fade: linear-gradient(to right in oklab, #fff 0%, rgba(255, 255, 255, 0.5) 100%);
   --cn-grad-spotlight: radial-gradient(circle at 50% 60%, #fff, transparent 30%);
 
@@ -86,10 +66,6 @@
   --cn-r-2xl: 32px;
   --cn-r-3xl: 60px;
 
-  /* shadow */
-  --cn-shadow-sm: 0 4px 10px 0 rgba(0, 0, 0, 0.2);
-  --cn-shadow-panel: 0 40px 80px -20px rgba(0, 0, 0, 0.8);
-
   /* motion */
   --cn-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --cn-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -100,78 +76,44 @@
   --cn-dur-slower: 600ms;
   --cn-dur-reveal: 900ms;
 
-  /* ---------- semantic names used across the app ---------- */
-  /* "primary" = grass green. 50–300 are translucent tints for dark backgrounds; 400+ solid; 700–950 readable on dark. */
-  --color-primary-950: #e6f9e2;
-  --color-primary-900: #c9f0c1;
-  --color-primary-800: #a3e595;
-  --color-primary-700: #8be07c;
-  --color-primary-600: #4fc34a;
-  --color-primary-500: #4fc34a;
-  --color-primary-400: #6dd167;
-  --color-primary-300: rgba(79, 195, 74, 0.45);
-  --color-primary-200: rgba(79, 195, 74, 0.3);
-  --color-primary-100: rgba(79, 195, 74, 0.18);
-  --color-primary-50: rgba(79, 195, 74, 0.1);
+  /* semantic names used across the app: "primary" = the accent */
+  --color-primary-600: var(--cn-brand);
+  --color-primary-500: var(--cn-brand);
+  --color-primary-400: color-mix(in srgb, var(--cn-brand) 80%, #fff);
+  --color-primary-300: color-mix(in srgb, var(--cn-brand) 45%, transparent);
+  --color-primary-200: color-mix(in srgb, var(--cn-brand) 30%, transparent);
+  --color-primary-100: color-mix(in srgb, var(--cn-brand) 18%, transparent);
+  --color-primary-50: color-mix(in srgb, var(--cn-brand) 10%, transparent);
 
-  /* "accent / success" = teal */
-  --lime: #4fc34a;
-  --lime-glow: #4fc34a;
-  --on-lime: #04170a;
-  --color-accent-800: #a6ece0;
-  --color-accent-700: #6fd8c6;
+  --lime: var(--cn-brand);
+  --lime-glow: var(--cn-brand);
+  --on-lime: var(--cn-on-brand);
   --color-accent-600: #3fb9a5;
   --color-accent-500: #3fb9a5;
   --color-accent-400: #5cc9b6;
   --color-accent-200: rgba(63, 185, 165, 0.35);
   --color-accent-100: rgba(63, 185, 165, 0.16);
   --color-accent-50: rgba(63, 185, 165, 0.08);
-
   --color-gold-600: #ffa657;
   --color-gold-500: #ffa657;
   --color-gold-100: rgba(255, 166, 87, 0.16);
-
-  --color-danger-700: #ff6b81;
   --color-danger-600: #ea2845;
   --color-danger-100: rgba(234, 40, 69, 0.3);
   --color-danger-50: rgba(234, 40, 69, 0.12);
-  --color-warning-700: #ffb877;
   --color-warning-100: rgba(255, 166, 87, 0.16);
-  --color-info-700: #8be07c;
-  --color-info-100: rgba(79, 195, 74, 0.12);
+  --color-info-100: color-mix(in srgb, var(--cn-brand) 12%, transparent);
 
-  /* neutrals, dark to light */
-  --color-neutral-900: #ffffff;
-  --color-neutral-800: #ededed;
-  --color-neutral-700: rgba(255, 255, 255, 0.75);
-  --color-neutral-600: #b5b4b4;
-  --color-neutral-500: #9b9a9a;
-  --color-neutral-400: #6f6e6e;
-  --color-neutral-300: #3a3a3a;
-  --color-neutral-200: #262626;
-  --color-neutral-100: #1a1a1a;
-  --color-neutral-50: #131212;
-
-  /* chart series: green, grey, amber */
-  --series-1: #4fc34a;
+  /* chart series: accent, grey, amber */
+  --series-1: var(--cn-brand);
   --series-2: #6f6e6e;
   --series-3: #ffa657;
 
   --bg: var(--cn-bg);
-  --surface: #121010;
-  --surface-muted: #0e0d0d;
-  --surface-sunken: #0a0808;
-  --text: var(--cn-text);
-  --text-soft: var(--cn-text-75);
-  --text-muted: var(--cn-text-muted);
-  --border: var(--cn-line-10);
-  --border-strong: var(--cn-line-15);
   --focus: var(--cn-brand);
-
   --navy-gradient: var(--cn-grad-hero);
   --green-gradient: var(--cn-grad-wine);
-  --glow-gradient: radial-gradient(circle, rgba(46, 156, 54, 0.55), transparent 70%);
-  --dots: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1.2px);
+  --glow-gradient: radial-gradient(circle, color-mix(in srgb, var(--cn-brand-600) 55%, transparent), transparent 70%);
+  --ring: 0 0 0 3px var(--cn-brand-soft);
 
   --radius-sm: 10px;
   --radius: 12px;
@@ -179,9 +121,6 @@
   --radius-pill: 999px;
   --shadow-sm: none;
   --shadow: none;
-  --shadow-hover: 0 20px 40px -24px rgba(0, 0, 0, 0.9);
-  --shadow-lg: var(--cn-shadow-panel);
-  --ring: 0 0 0 3px var(--cn-brand-soft);
 
   --ease-out: var(--cn-ease-out);
   --ease-spring: var(--cn-ease);
@@ -195,4 +134,185 @@
   --topbar-h: 64px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ---------- 2. accent sets ---------- */
+[data-accent='crimson'] {
+  --cn-brand: #ea2845; --cn-brand-600: #c81e3a; --cn-brand-deep: #780f20;
+  --cn-brand-tint: #ff8fa0; --cn-brand-shade: #b0162f; --cn-on-brand: #ffffff;
+}
+[data-accent='blue'] {
+  --cn-brand: #3b82f6; --cn-brand-600: #2563eb; --cn-brand-deep: #0f2a6b;
+  --cn-brand-tint: #93b8ff; --cn-brand-shade: #1d4ed8; --cn-on-brand: #ffffff;
+}
+[data-accent='violet'] {
+  --cn-brand: #8b5cf6; --cn-brand-600: #7c3aed; --cn-brand-deep: #2e1065;
+  --cn-brand-tint: #c4b5fd; --cn-brand-shade: #6d28d9; --cn-on-brand: #ffffff;
+}
+[data-accent='amber'] {
+  --cn-brand: #f59e0b; --cn-brand-600: #d97706; --cn-brand-deep: #5a2d05;
+  --cn-brand-tint: #fcd34d; --cn-brand-shade: #92400e; --cn-on-brand: #1c1003;
+}
+
+/* ---------- 3a. dark ink (default, and every brand panel in light mode) ---------- */
+:root,
+[data-theme='light'] :is(.mkt-hero, .mkt-dual-banner, .sp-hero, .signup-aside, .login-brand, .hero-card, .green-panel, .stat.tone-primary, .tile.navy, .mkt-shot, .school-card-cover, .cn-island) {
+  color-scheme: dark;
+
+  --cn-bg: #050303;
+  --cn-surface-1: #0e0e0e;
+  --cn-surface-2: #111111;
+  --cn-surface-3: #181818;
+  --cn-surface-4: #1a1a1a;
+  --cn-surface-5: #1e1d1d;
+  --cn-surface-6: #202020;
+  --cn-surface-7: #262626;
+  --cn-surface-8: #303030;
+  --cn-surface-btn: #4e4e4e;
+
+  --cn-text: #ffffff;
+  --cn-text-75: rgba(255, 255, 255, 0.75);
+  --cn-text-50: rgba(255, 255, 255, 0.5);
+  --cn-text-muted: #9b9a9a;
+  --cn-text-dim: #5a5a5a;
+  --cn-text-ghost: #3a3a3a;
+
+  --cn-line-05: rgba(255, 255, 255, 0.05);
+  --cn-line-10: rgba(255, 255, 255, 0.1);
+  --cn-line-12: rgba(255, 255, 255, 0.12);
+  --cn-line-15: rgba(255, 255, 255, 0.15);
+  --cn-line-20: rgba(255, 255, 255, 0.2);
+  --cn-line-25: rgba(255, 255, 255, 0.25);
+
+  --cn-invert: #ffffff; /* white block CTA */
+  --cn-on-invert: #000000;
+  --cn-glass-base: #0c0a0a; /* tint behind blurred bars, popovers, image scrims */
+  --cn-pop-bg: rgba(24, 22, 22, 0.94);
+  --cn-brand-ink: var(--cn-brand);
+  --cn-brand-light: var(--cn-brand-tint);
+  --cn-ok-ink: #8ee6d6;
+  --cn-warn-ink: #ffc48e;
+
+  --cn-grad-card: linear-gradient(#1b1a1a, #0e0e0e);
+  --cn-grad-widget: linear-gradient(#161414, #100e0e);
+  --cn-grad-glass: linear-gradient(to top, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 100%);
+  --cn-grad-modal: linear-gradient(#181616, #0f0d0d);
+  --cn-sidebar-bg: linear-gradient(#141212, #0b0909);
+  --cn-main-bg: radial-gradient(110% 55% at 25% 0%, color-mix(in srgb, var(--cn-brand-deep) 32%, transparent), transparent 60%), #0c0a0a;
+  --cn-shadow-sm: 0 4px 10px 0 rgba(0, 0, 0, 0.2);
+  --cn-shadow-panel: 0 40px 80px -20px rgba(0, 0, 0, 0.8);
+  --shadow-hover: 0 20px 40px -24px rgba(0, 0, 0, 0.9);
+  --shadow-lg: var(--cn-shadow-panel);
+  --dots: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1.2px);
+
+  --color-primary-950: color-mix(in srgb, var(--cn-brand) 15%, #fff);
+  --color-primary-900: color-mix(in srgb, var(--cn-brand) 30%, #fff);
+  --color-primary-800: color-mix(in srgb, var(--cn-brand) 55%, #fff);
+  --color-primary-700: var(--cn-brand-tint);
+  --color-accent-800: #a6ece0;
+  --color-accent-700: #6fd8c6;
+  --color-danger-700: #ff6b81;
+  --color-warning-700: #ffb877;
+  --color-info-700: var(--cn-brand-tint);
+
+  --color-neutral-900: #ffffff;
+  --color-neutral-800: #ededed;
+  --color-neutral-700: rgba(255, 255, 255, 0.75);
+  --color-neutral-600: #b5b4b4;
+  --color-neutral-500: #9b9a9a;
+  --color-neutral-400: #6f6e6e;
+  --color-neutral-300: #3a3a3a;
+  --color-neutral-200: #262626;
+  --color-neutral-100: #1a1a1a;
+  --color-neutral-50: #131212;
+
+  --surface: #121010;
+  --surface-muted: #0e0d0d;
+  --surface-sunken: #0a0808;
+  --text: var(--cn-text);
+  --text-soft: var(--cn-text-75);
+  --text-muted: var(--cn-text-muted);
+  --border: var(--cn-line-10);
+  --border-strong: var(--cn-line-15);
+}
+
+/* ---------- 3b. light ink (also printed documents, which are always ink on paper) ---------- */
+[data-theme='light'],
+.doc {
+  color-scheme: light;
+
+  --cn-bg: #f7f7f5;
+  --cn-surface-1: #ffffff;
+  --cn-surface-2: #fcfcfb;
+  --cn-surface-3: #f6f6f4;
+  --cn-surface-4: #f2f2ef;
+  --cn-surface-5: #ededea;
+  --cn-surface-6: #e8e8e4;
+  --cn-surface-7: #e3e3df;
+  --cn-surface-8: #d9d9d4;
+  --cn-surface-btn: #cfcfca;
+
+  --cn-text: #0a0a0a;
+  --cn-text-75: rgba(10, 10, 10, 0.75);
+  --cn-text-50: rgba(10, 10, 10, 0.55);
+  --cn-text-muted: #5c5b58;
+  --cn-text-dim: #8b8a86;
+  --cn-text-ghost: #cdccc7;
+
+  --cn-line-05: rgba(10, 10, 10, 0.05);
+  --cn-line-10: rgba(10, 10, 10, 0.1);
+  --cn-line-12: rgba(10, 10, 10, 0.12);
+  --cn-line-15: rgba(10, 10, 10, 0.15);
+  --cn-line-20: rgba(10, 10, 10, 0.2);
+  --cn-line-25: rgba(10, 10, 10, 0.26);
+
+  --cn-invert: #0a0a0a; /* the block CTA becomes black on light pages */
+  --cn-on-invert: #ffffff;
+  --cn-glass-base: #fbfbf9;
+  --cn-pop-bg: rgba(255, 255, 255, 0.97);
+  --cn-brand-ink: var(--cn-brand-shade);
+  --cn-brand-light: var(--cn-brand-shade);
+  --cn-ok-ink: #0f766e;
+  --cn-warn-ink: #b45309;
+
+  --cn-grad-card: linear-gradient(#ffffff, #fbfbf9);
+  --cn-grad-widget: linear-gradient(#ffffff, #fcfcfa);
+  --cn-grad-glass: linear-gradient(to top, rgba(10, 10, 10, 0.06) 0%, rgba(10, 10, 10, 0.02) 100%);
+  --cn-grad-modal: linear-gradient(#ffffff, #fafaf8);
+  --cn-sidebar-bg: linear-gradient(#ffffff, #f8f8f6);
+  --cn-main-bg: radial-gradient(110% 55% at 25% 0%, color-mix(in srgb, var(--cn-brand) 12%, transparent), transparent 60%), #f7f7f5;
+  --cn-shadow-sm: 0 4px 10px 0 rgba(20, 20, 10, 0.06);
+  --cn-shadow-panel: 0 30px 60px -24px rgba(20, 20, 10, 0.28);
+  --shadow-hover: 0 20px 40px -24px rgba(20, 20, 10, 0.25);
+  --dots: radial-gradient(rgba(10, 10, 10, 0.08) 1px, transparent 1.2px);
+
+  --color-primary-950: color-mix(in srgb, var(--cn-brand-shade) 55%, #000);
+  --color-primary-900: color-mix(in srgb, var(--cn-brand-shade) 70%, #000);
+  --color-primary-800: color-mix(in srgb, var(--cn-brand-shade) 85%, #000);
+  --color-primary-700: var(--cn-brand-shade);
+  --color-accent-800: #115e59;
+  --color-accent-700: #0f766e;
+  --color-danger-700: #c81e3a;
+  --color-warning-700: #b45309;
+  --color-info-700: var(--cn-brand-shade);
+
+  --color-neutral-900: #0a0a0a;
+  --color-neutral-800: #1f1f1e;
+  --color-neutral-700: rgba(10, 10, 10, 0.75);
+  --color-neutral-600: #4a4946;
+  --color-neutral-500: #5c5b58;
+  --color-neutral-400: #8b8a86;
+  --color-neutral-300: #cdccc7;
+  --color-neutral-200: #e3e3df;
+  --color-neutral-100: #ededea;
+  --color-neutral-50: #f6f6f4;
+
+  --surface: #ffffff;
+  --surface-muted: #f6f6f4;
+  --surface-sunken: #efefec;
+  --text: var(--cn-text);
+  --text-soft: var(--cn-text-75);
+  --text-muted: var(--cn-text-muted);
+  --border: var(--cn-line-10);
+  --border-strong: var(--cn-line-15);
 }

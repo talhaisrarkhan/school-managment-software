@@ -8,6 +8,7 @@ import { menuFor, tabsFor } from '@/lib/menu';
 import { ROLE_LABEL } from '@/lib/format';
 import Icon from './Icon';
 import QuickSearch from './QuickSearch';
+import ThemeMenu from './ThemeMenu';
 import { Avatar } from './ui';
 
 // Links that should only light up on an exact match (their sub-paths are separate menu items).
@@ -108,6 +109,7 @@ export default function AppShell({ children }) {
           <button type="button" className="quick-search" onClick={() => setSearch(true)} aria-label="Quick search">
             <Icon name="search" /><span className="label">Search screens…</span><kbd>Ctrl K</kbd>
           </button>
+          <ThemeMenu />
           <Link href="/notices" className="btn btn-ghost btn-icon" aria-label="Notice board" title="Notice board"><Icon name="megaphone" /></Link>
           <button type="button" className="user-btn" onClick={() => setUserMenu((m) => !m)} aria-haspopup="menu" aria-expanded={userMenu}>
             <Avatar name={user.full_name} />

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '../lib/auth.jsx';
 import { get, isNative, serverUrl, setServerUrl } from '../lib/api.js';
 import Icon from '../components/Icon.jsx';
+import ThemeMenu from '../components/ThemeMenu.jsx';
 import { Field, ErrorBox, Modal } from '../components/ui.jsx';
 
 const FEATURES = ['City-wise School Marketplace', 'Superadmin Approval & Analytics', 'Admissions & Student Records', 'Attendance with SMS Alerts',
@@ -87,6 +88,7 @@ export default function Login() {
       </section>
 
       <section className="login-form">
+        <ThemeMenu className="login-theme" />
         <div className="box">
           <h2>Welcome back</h2>
           <p className="cn-mono" style={{ marginBottom: 22, fontSize: 12.5, lineHeight: '20px' }}>Use the username and password given by the school office.</p>

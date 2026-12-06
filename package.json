@@ -13,7 +13,7 @@
     "dev:api": "npm run dev --prefix apps/api",
     "dev:web": "npm run dev --prefix apps/web",
     "typecheck": "npm run typecheck --prefix apps/api",
-    "test": "npm run build --prefix apps/api && npm test --prefix apps/api"
+    "test": "npm run build --prefix apps/api && npm test --prefix apps/api && npm test --prefix apps/web"
   },
   "engines": {
     "node": ">=22.13"

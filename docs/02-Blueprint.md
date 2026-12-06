@@ -163,6 +163,18 @@ expenses, income, certificates, users (→ staff | student | parent), audit_log
     All of it is turned off under `prefers-reduced-motion`.
   - Charts use green, grey and amber series with one axis, fixed series order, a legend and a table view.
   - Printed documents (challans, result cards, slips) keep light ink-on-paper tokens scoped to `.doc`.
+- **Appearance (light / dark mode and accent colour).**
+  - Everyone can switch mode and accent from the appearance menu (`components/ThemeMenu.jsx`). It sits in the dashboard top bar, the public nav and the login page.
+  - **Modes:** Light, Dark (the default) and System, which follows the device setting.
+  - **Accents:** Grass (the default), Crimson, Ocean, Violet and Amber.
+  - **How it works:**
+    - The choice is a device preference saved in `localStorage` (`ilmora.theme`). It is never sent to the API and holds no school or user data.
+    - `lib/theme-boot.js` applies `data-theme` and `data-accent` to `<html>` before the first paint, so pages don't flash, and only ever writes whitelisted values. `lib/theme.js` keeps open tabs in sync.
+    - `styles/tokens.css` has three layers: fixed tokens, accent sets (five raw colours each, with every glow, gradient, tint and chart colour derived through `color-mix()`), and dark/light ink sets.
+    - Brand panels (heroes, highlight cards) stay "dark islands" with white type in light mode.
+    - Red stays reserved for errors and absences in every accent.
+    - Printed documents always use the light ink.
+  - Tests: `apps/web/test/theme.test.mjs`. Run `npm test` in `apps/web`, or `npm test` at the root, which runs the API and web suites.
 
 ## 7. Non-functional
 

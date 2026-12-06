@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { homeFor, useAuth } from '@/lib/auth';
+import ThemeMenu from '@/components/ThemeMenu';
 
 /** Floating glass nav shared by the public pages. `links` are [href, label] pairs. */
 export default function MarketNav({ links = [] }) {
@@ -17,6 +18,7 @@ export default function MarketNav({ links = [] }) {
           {links.map(([href, label]) => (href.startsWith('#') ? <a key={href} href={href}>{label}</a> : <Link key={href} href={href}>{label}</Link>))}
         </nav>
         <div className="mkt-nav-actions">
+          <ThemeMenu />
           <Link href="/signup" className="btn btn-ghost btn-sm hide-sm">Register</Link>
           {status === 'ready' && user ? (
             <Link href={homeFor(user.role)} className="btn btn-primary btn-sm">Open portal</Link>

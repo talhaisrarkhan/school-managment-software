@@ -1,5 +1,6 @@
 import Providers from './providers';
 import './globals.css';
+import { DEFAULT_THEME, THEME_BOOT_SCRIPT } from '@/lib/theme-boot';
 
 export const metadata = {
   title: { default: 'Ilmora', template: '%s · Ilmora' },
@@ -18,8 +19,10 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    // The boot script rewrites data-theme/data-accent before paint, hence suppressHydrationWarning on <html>.
+    <html lang="en" data-theme={DEFAULT_THEME.mode} data-accent={DEFAULT_THEME.accent} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

@@ -23,8 +23,8 @@
   100% { transform: translate(20px, -16px) scale(0.96); }
 }
 @keyframes glow-pulse {
-  0%, 100% { box-shadow: 0 0 0 3px rgba(79, 195, 74, 0.12); }
-  50% { box-shadow: 0 0 0 4px rgba(79, 195, 74, 0.22); }
+  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cn-brand) 12%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--cn-brand) 22%, transparent); }
 }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
@@ -47,14 +47,14 @@
 .stat, .tile, .school-card, .sp-card, .mkt-shot, .signup-steps li, .login-features li, [data-spotlight] { position: relative; }
 .stat::before, .tile::before, .school-card::before, .sp-card::before, .signup-steps li::before, .login-features li::before, [data-spotlight]::before {
   content: ''; position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; opacity: 0;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.07), transparent 45%);
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--cn-text) 7%, transparent), transparent 45%);
   transition: opacity var(--cn-dur-slow) var(--cn-ease);
 }
 .stat:hover::before, .tile:hover::before, .school-card:hover::before, .sp-card:hover::before, .signup-steps li:hover::before, .login-features li:hover::before, [data-spotlight]:hover::before { opacity: 1; }
 
 /* Word-by-word scroll highlight (ScrollWords). */
 .cn-word { color: var(--cn-text-ghost); transition: color var(--cn-dur-slow) var(--cn-ease), filter var(--cn-dur-slow) var(--cn-ease), opacity var(--cn-dur-slow) var(--cn-ease); }
-.cn-word.is-lit { color: #fff; }
+.cn-word.is-lit { color: var(--cn-text); }
 .cn-words--blur .cn-word { filter: blur(6px); opacity: 0.25; }
 .cn-words--blur .cn-word.is-lit { filter: blur(0); opacity: 1; }
 /* Typing caret for TypeEyebrow. */
@@ -69,7 +69,7 @@
 
 .skeleton {
   border-radius: 8px;
-  background: linear-gradient(90deg, #1a1a1a 25%, #242222 50%, #1a1a1a 75%);
+  background: linear-gradient(90deg, var(--cn-surface-4) 25%, var(--cn-surface-7) 50%, var(--cn-surface-4) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
