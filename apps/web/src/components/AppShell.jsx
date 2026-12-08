@@ -4,16 +4,13 @@ import { Component, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth, homeFor } from '@/lib/auth';
-import { menuFor, tabsFor } from '@/lib/menu';
+import { activeGroup, isActive, menuFor, tabsFor } from '@/lib/menu';
 import { ROLE_LABEL } from '@/lib/format';
 import Icon from './Icon';
 import QuickSearch from './QuickSearch';
 import ThemeMenu from './ThemeMenu';
 import { Avatar } from './ui';
 
-// Links that should only light up on an exact match (their sub-paths are separate menu items).
-const EXACT = new Set(['/', '/dashboard', '/superadmin', '/portal', '/students', '/attendance', '/leaves']);
-const isActive = (pathname, to) => (EXACT.has(to) ? pathname === to : pathname === to || pathname.startsWith(`${to}/`));
 
 /** Keeps the menu usable if one screen fails to render; resets when the user navigates. */
 class PageBoundary extends Component {
@@ -31,6 +28,21 @@ class PageBoundary extends Component {
       </div>
     );
   }
+}
+
+/** A sidebar section: only its heading shows until it is opened; one section is open at a time. */
+function NavGroup({ group, pathname, open, onToggle }) {
+  if (!group.title) return <div className="nav-group">{group.items.map((it) => <NavItem key={it.to + it.label} item={it} pathname={pathname} />)}</div>;
+  const id = `nav-${group.title.replace(/\W+/g, '-').toLowerCase()}`;
+  const current = group.items.some((it) => isActive(pathname, it.to));
+  return (
+    <div className={`nav-group${open ? ' open' : ''}`}>
+      <button type="button" className={`nav-group-toggle${current ? ' current' : ''}`} aria-expanded={open} aria-controls={id} onClick={onToggle}>
+        <Icon name={group.icon || 'list'} /> <span>{group.title}</span> <Icon name="chevrondown" />
+      </button>
+      {open && <div className="nav-sub" id={id}>{group.items.map((it) => <NavItem key={it.to + it.label} item={it} pathname={pathname} />)}</div>}
+    </div>
+  );
 }
 
 function NavItem({ item, pathname }) {
@@ -52,6 +64,10 @@ export default function AppShell({ children }) {
 
   const groups = useMemo(() => menuFor(user.role), [user.role]);
   const tabs = useMemo(() => tabsFor(user.role), [user.role]);
+  const [openGroup, setOpenGroup] = useState(() => activeGroup(groups, pathname));
+
+  // Navigating opens the section that holds the new page (other sections close).
+  useEffect(() => { const g = activeGroup(groups, pathname); if (g) setOpenGroup(g); }, [groups, pathname]);
 
   // Close overlays on every navigation.
   useEffect(() => { setDrawer(false); setUserMenu(false); }, [pathname]);
@@ -86,10 +102,10 @@ export default function AppShell({ children }) {
         </Link>
         <nav className="nav">
           {groups.map((g) => (
-            <div className="nav-group" key={g.title || 'main'}>
-              {g.title && <div className="nav-group-title">{g.title}</div>}
-              {g.items.map((it) => <NavItem key={it.to + it.label} item={it} pathname={pathname} />)}
-            </div>
+            <NavGroup
+              key={g.title || 'main'} group={g} pathname={pathname} open={openGroup === g.title}
+              onToggle={() => setOpenGroup((o) => (o === g.title ? '' : g.title))}
+            />
           ))}
         </nav>
         <div className="sidebar-foot">
