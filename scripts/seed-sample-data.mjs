@@ -56,7 +56,8 @@ const pick = (a) => a[Math.floor(rand() * a.length)];
 const int = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
 const digits = (n) => Array.from({ length: n }, () => int(0, 9)).join('');
 const mobile = () => `${pick(['0300', '0301', '0302', '0306', '0312', '0315', '0321', '0322', '0333', '0336', '0345', '0346'])}-${digits(7)}`;
-const cnic = (lastOdd) => { const d = int(0, 4) * 2 + (lastOdd ? 1 : 0); return `35202-${digits(7)}-${d}`; };
+const CITY = process.env.SEED_CITY || 'Abbottabad';
+const cnic = (lastOdd) => { const d = int(0, 4) * 2 + (lastOdd ? 1 : 0); return `${pick(['13101', '13101', '13101', '13102', '13503'])}-${digits(7)}-${d}`; };
 const pad = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const TODAY = new Date();
@@ -65,24 +66,24 @@ const monthOf = (back) => { const d = new Date(TODAY.getFullYear(), TODAY.getMon
 
 const BOYS = ['Muhammad Ahmed', 'Ali Hassan', 'Hamza Tariq', 'Usman Ali', 'Abdullah Khan', 'Bilal Ahmad', 'Zain ul Abideen', 'Muhammad Hassan', 'Talha Saeed', 'Saad Rehman', 'Ibrahim Malik', 'Haider Abbas', 'Faizan Akram', 'Muhammad Umar', 'Arham Shahid', 'Rayyan Javed', 'Ahmad Raza', 'Huzaifa Nadeem', 'Muhammad Ayaan', 'Daniyal Asif', 'Shayan Iqbal', 'Muhammad Taha', 'Moiz Farooq', 'Abdul Rehman', 'Muhammad Faris'];
 const GIRLS = ['Ayesha Noor', 'Fatima Zahra', 'Maryam Ali', 'Zainab Fatima', 'Hira Khan', 'Eman Fatima', 'Aleena Ahmed', 'Hafsa Tariq', 'Khadija Bibi', 'Areeba Shahid', 'Anaya Malik', 'Mahnoor Iqbal', 'Inaya Rehman', 'Aiza Javed', 'Laiba Asif', 'Iqra Nadeem', 'Manahil Saeed', 'Noor ul Ain', 'Abeeha Raza', 'Hoorain Farooq', 'Dua Zahid', 'Amna Bashir', 'Rida Akram', 'Sana Mushtaq', 'Wajiha Anwar'];
-const FATHERS = ['Muhammad Tariq', 'Shahid Mahmood', 'Asif Iqbal', 'Khalid Javed', 'Nadeem Akhtar', 'Zahid Hussain', 'Imran Ashraf', 'Rashid Mehmood', 'Farooq Ahmed', 'Saeed Anwar', 'Akram Shah', 'Javed Iqbal', 'Bashir Ahmed', 'Mushtaq Ali', 'Waseem Abbas', 'Naveed Anjum', 'Tahir Mehmood', 'Arshad Mahmood', 'Ghulam Mustafa', 'Abdul Ghafoor', 'Sajid Hameed', 'Amjad Pervaiz', 'Zulfiqar Ali', 'Qaiser Abbas', 'Riaz Ahmed', 'Kashif Nawaz', 'Mudassar Hussain', 'Shoaib Akhtar', 'Atif Rasheed', 'Yasir Mehmood'];
+const FATHERS = ['Tariq Mehmood Abbasi', 'Shahid Khan Jadoon', 'Asif Iqbal Awan', 'Khalid Javed Qureshi', 'Nadeem Akhtar Abbasi', 'Zahid Hussain Shah', 'Imran Khan Tanoli', 'Rashid Mehmood Awan', 'Farooq Ahmed Jadoon', 'Saeed Anwar Swati', 'Akram Shah', 'Javed Iqbal Abbasi', 'Bashir Ahmed Qureshi', 'Mushtaq Ahmed Awan', 'Waseem Abbas', 'Naveed Khan Jadoon', 'Tahir Mehmood Tanoli', 'Arshad Mahmood Abbasi', 'Ghulam Mustafa Swati', 'Abdul Ghafoor Khan', 'Sajid Hameed Awan', 'Amjad Pervaiz Qureshi', 'Zulfiqar Ali Shah', 'Qaiser Abbas Jadoon', 'Riaz Ahmed Abbasi', 'Kashif Nawaz Tanoli', 'Mudassar Hussain Awan', 'Shoaib Akhtar Jadoon', 'Atif Rasheed Abbasi', 'Yasir Mehmood Swati'];
 const MOTHERS = ['Shazia Bibi', 'Nasreen Akhtar', 'Rubina Kausar', 'Samina Yasmeen', 'Farzana Bibi', 'Nighat Parveen', 'Saima Noreen', 'Kiran Shahzadi', 'Asma Batool', 'Uzma Naz', 'Bushra Bibi', 'Rehana Kousar', 'Sadia Rani', 'Tahira Begum', 'Nazia Perveen'];
-const JOBS = ['Shopkeeper', 'Government servant', 'Teacher', 'Businessman', 'Bank officer', 'Engineer', 'Doctor', 'Driver', 'Farmer', 'Army (retired)', 'Electrician', 'Accountant', 'Property dealer', 'Overseas (Saudi Arabia)', 'Factory supervisor'];
-const STREETS = ['Street 4, Gulshan-e-Ravi', 'Mohallah Islampura', 'Block C, Faisal Town', 'House 21, Johar Town', 'Main Bazar, Shahdara', 'Street 9, Samanabad', 'Iqbal Town, Lahore', 'Model Colony', 'Allama Iqbal Road', 'Township, Sector B2', 'Gulberg III', 'Ghaziabad, near Jamia Masjid'];
+const JOBS = ['Shopkeeper', 'Government servant', 'Teacher', 'Businessman', 'Bank officer', 'Engineer', 'Doctor', 'Driver', 'Farmer', 'Army (retired)', 'Electrician', 'Accountant', 'Property dealer', 'Overseas (Saudi Arabia)', 'Army (serving)', 'Hotel business, Nathia Gali', 'Factory supervisor'];
+const STREETS = ['Jinnahabad', 'Mandian', 'Supply Bazar', 'Kehal', 'Nawanshehr', 'Habibullah Colony', 'PMA Kakul Road', 'Mirpur', 'Banda Ghazan', 'Fawara Chowk', 'Sheikh-ul-Bandi', 'Link Road, Sarban', 'Kaghan Colony', 'Mansehra Road, Salhad'].map((a) => `${pick(['House', 'Street'])} ${1 + Math.floor(Math.random() * 40)}, ${a}`);
 const STAFF = [
-  ['Mrs. Saima Riaz', 'Female', 'Principal', 'Administration', 'Teaching', 'M.A. Education', 95000],
-  ['Mr. Kamran Ashraf', 'Male', 'Vice Principal', 'Administration', 'Teaching', 'M.Sc. Physics, B.Ed', 72000],
+  ['Mrs. Saima Riaz Abbasi', 'Female', 'Principal', 'Administration', 'Teaching', 'M.A. Education', 95000],
+  ['Mr. Kamran Khan Jadoon', 'Male', 'Vice Principal', 'Administration', 'Teaching', 'M.Sc. Physics, B.Ed', 72000],
   ['Ms. Hina Jabeen', 'Female', 'Coordinator', 'Primary', 'Teaching', 'M.A. English', 52000],
   ['Ms. Rabia Basri', 'Female', 'Senior Teacher', 'Secondary', 'Teaching', 'M.Sc. Mathematics', 48000],
-  ['Mr. Adeel Anwar', 'Male', 'Senior Teacher', 'Science', 'Teaching', 'M.Sc. Chemistry', 47000],
+  ['Mr. Adeel Anwar Awan', 'Male', 'Senior Teacher', 'Science', 'Teaching', 'M.Sc. Chemistry', 47000],
   ['Ms. Sobia Naz', 'Female', 'Teacher', 'Middle', 'Teaching', 'M.A. Urdu', 38000],
   ['Ms. Mehwish Aslam', 'Female', 'Teacher', 'Primary', 'Teaching', 'B.Ed', 34000],
   ['Ms. Amna Shafiq', 'Female', 'Teacher', 'Pre-Primary', 'Teaching', 'B.A., Montessori diploma', 30000],
-  ['Mr. Waqas Ahmed', 'Male', 'Teacher', 'Middle', 'Teaching', 'BS Computer Science', 40000],
+  ['Mr. Waqas Ahmed Tanoli', 'Male', 'Teacher', 'Middle', 'Teaching', 'BS Computer Science', 40000],
   ['Ms. Uzma Rafiq', 'Female', 'Teacher', 'Primary', 'Teaching', 'M.A. Islamiat', 33000],
   ['Hafiz Abdul Qadeer', 'Male', 'Teacher', 'Middle', 'Teaching', 'Shahadat-ul-Alamia, B.A.', 32000],
   ['Ms. Nimra Ijaz', 'Female', 'Teacher', 'Pre-Primary', 'Teaching', 'F.A., Montessori diploma', 27000],
-  ['Mr. Shahbaz Hussain', 'Male', 'Teacher', 'Administration', 'Non-Teaching', 'B.Com', 36000],
+  ['Mr. Shahbaz Hussain Swati', 'Male', 'Teacher', 'Administration', 'Non-Teaching', 'B.Com', 36000],
   ['Muhammad Riaz', 'Male', 'Teacher', 'Administration', 'Non-Teaching', 'Matric', 22000],
 ];
 const CLASSES = [
@@ -123,7 +124,7 @@ async function seedAll() {
   for (const [i, [name, gender, designation, department, staff_type, qualification, salary]] of STAFF.entries()) {
     const id = await create('staff', {
       employee_no: `FPS-${String(101 + i)}`, name, gender, designation, department, staff_type, qualification,
-      father_name: pick(FATHERS), cnic: cnic(gender === 'Male'), phone: mobile(), address: `${pick(STREETS)}, Lahore`,
+      father_name: pick(FATHERS), cnic: cnic(gender === 'Male'), phone: mobile(), address: `${pick(STREETS)}, ${CITY}`,
       joining_date: iso(daysAgo(int(200, 2400))), basic_salary: salary, house_rent: Math.round(salary * 0.15), medical: 2500, conveyance: 3000,
       bank_name: pick(['Meezan Bank', 'HBL', 'UBL', 'Bank Alfalah', 'Allied Bank']), account_no: digits(14), status: 'Active',
     });
@@ -178,7 +179,7 @@ async function seedAll() {
       const phone = mobile();
       const parentId = await create('parents', {
         father_name: father, father_cnic: cnic(true), father_phone: phone, father_occupation: pick(JOBS),
-        mother_name: pick(MOTHERS), mother_phone: rand() < 0.6 ? mobile() : undefined, address: `${pick(STREETS)}, Lahore`, city: 'Lahore',
+        mother_name: pick(MOTHERS), mother_phone: rand() < 0.6 ? mobile() : undefined, address: `${pick(STREETS)}, ${CITY}`, city: CITY,
       });
       const age = 3 + CLASSES.findIndex((c) => c[0] === s.className);
       const dob = new Date(TODAY.getFullYear() - age, int(0, 11), int(1, 28));
@@ -186,9 +187,9 @@ async function seedAll() {
       const id = await create('students', {
         admission_no: `FPS-${TODAY.getFullYear()}-${String(adm).padStart(4, '0')}`, roll_no: String(n + 1), name: first,
         father_name: father, gender: girl ? 'Female' : 'Male', dob: iso(dob), b_form: cnic(!girl), religion: rand() < 0.96 ? 'Islam' : 'Christianity',
-        blood_group: pick(['A+', 'B+', 'B+', 'O+', 'O+', 'AB+', 'A-']), phone, address: `${pick(STREETS)}, Lahore`, city: 'Lahore',
+        blood_group: pick(['A+', 'B+', 'B+', 'O+', 'O+', 'AB+', 'A-']), phone, address: `${pick(STREETS)}, ${CITY}`, city: CITY,
         section_id: s.id, parent_id: parentId || undefined, admission_date: iso(daysAgo(int(60, 900))), status: 'Active',
-        previous_school: rand() < 0.3 ? pick(['The Educators', 'Allied School', 'Govt. Primary School', 'Dar-e-Arqam School', 'Punjab Group']) : undefined,
+        previous_school: rand() < 0.3 ? pick(['The Educators', 'Army Public School', 'Govt. Primary School No. 2', 'Abbottabad Public School', 'Beaconhouse Abbottabad']) : undefined,
         concession_percent: concession?.[1], concession_reason: concession?.[0],
       });
       adm++;
@@ -238,8 +239,8 @@ async function seedAll() {
   for (const back of [2, 1, 0]) {
     const m = monthOf(back);
     const day = (n) => (back === 0 ? iso(daysAgo(Math.min(n, TODAY.getDate() - 1))) : `${m}-${pad(n)}`);
-    await create('expenses', { date: day(5), category: 'Electricity Bill', description: 'LESCO bill', amount: int(38, 62) * 1000, paid_to: 'LESCO', method: 'Bank Deposit' });
-    await create('expenses', { date: day(6), category: 'Gas Bill', description: 'SNGPL bill', amount: int(4, 9) * 1000, paid_to: 'SNGPL', method: 'Bank Deposit' });
+    await create('expenses', { date: day(5), category: 'Electricity Bill', description: 'PESCO electricity bill', amount: int(38, 62) * 1000, paid_to: 'PESCO', method: 'Bank Deposit' });
+    await create('expenses', { date: day(6), category: 'Gas Bill', description: 'SNGPL gas bill', amount: int(4, 9) * 1000, paid_to: 'SNGPL', method: 'Bank Deposit' });
     await create('expenses', { date: day(3), category: 'Internet & Phone', description: 'PTCL Flash Fiber', amount: 6500, paid_to: 'PTCL', method: 'Bank Deposit' });
     await create('expenses', { date: day(1), category: 'Building Rent', description: 'Campus building rent', amount: 180000, paid_to: 'Haji Abdul Majeed', method: 'Cheque' });
     await create('income', { date: day(8), category: 'Canteen Rent', description: 'Canteen monthly rent', amount: 25000, received_from: 'Bismillah Canteen' });
@@ -256,10 +257,10 @@ async function seedAll() {
   for (let i = 0; i < 12; i++) {
     await create('enquiries', {
       date: iso(daysAgo(int(0, 25))), student_name: rand() < 0.5 ? pick(BOYS) : pick(GIRLS), father_name: pick(FATHERS), phone: mobile(),
-      class_sought: pick(CLASSES)[0], source: pick(sources), status: pick(statuses), follow_up_date: iso(daysAgo(-int(1, 7))), notes: pick(['Asked about fee structure and transport', 'Sibling already studying here', 'Wants admission after winter break', 'Will visit with mother on Saturday', 'Requested prospectus on WhatsApp']),
+      class_sought: pick(CLASSES)[0], source: pick(sources), status: pick(statuses), follow_up_date: iso(daysAgo(-int(1, 7))), notes: pick(['Asked about fee structure and transport', 'Sibling already studying here', 'Wants admission after winter vacation', 'Will visit with mother on Saturday', 'Requested prospectus on WhatsApp']),
     });
   }
-  const complaints = [['Parent', 'Transport', 'Van arrives late in the morning on the Johar Town route.', 'In Progress'], ['Parent', 'Fee', 'Sibling discount not applied on November challan.', 'Resolved'], ['Parent', 'Academic', 'Requested extra help in Mathematics for Class 6.', 'Open'], ['Staff', 'Facility', 'Two ceiling fans not working in Room 4A.', 'Resolved'], ['Parent', 'Discipline', 'Concern about bullying during the break.', 'Open']];
+  const complaints = [['Parent', 'Transport', 'Van arrives late in the morning on the Mandian route.', 'In Progress'], ['Parent', 'Fee', 'Sibling discount not applied on November challan.', 'Resolved'], ['Parent', 'Academic', 'Requested extra help in Mathematics for Class 6.', 'Open'], ['Staff', 'Facility', 'Two ceiling fans not working in Room 4A.', 'Resolved'], ['Parent', 'Discipline', 'Concern about bullying during the break.', 'Open']];
   for (const [complainant_type, category, description, status] of complaints) {
     await create('complaints', { date: iso(daysAgo(int(1, 20))), complainant: pick(FATHERS), complainant_type, phone: mobile(), category, description, status, action_taken: status === 'Resolved' ? 'Issue addressed and parent informed by phone.' : undefined });
   }
@@ -267,9 +268,9 @@ async function seedAll() {
   for (const [i, [title, publisher, category, language]] of books.entries()) {
     await create('books', { accession_no: `LIB-${1001 + i}`, title, publisher, category, language, rack: `R-${int(1, 6)}`, copies: int(2, 8) });
   }
-  const van = await create('vehicles', { reg_no: `LEA-${int(1000, 9999)}`, model: 'Toyota Hiace 2016', type: 'Hiace', capacity: 16, driver_name: 'Muhammad Akram', driver_phone: mobile(), status: 'Active' });
-  await create('routes', { name: 'Johar Town – Faisal Town', vehicle_id: van || undefined, stops: 'Expo Centre\nShaukat Khanum\nFaisal Town Block C\nModel Town Link Road', pickup_time: '07:00', drop_time: '14:15', monthly_fare: 4500 });
-  await create('notices', { title: 'Winter vacation schedule', body: 'The school will remain closed for winter vacation from 22 December to 31 December. Classes resume on 1 January.', audience: 'All', publish_date: iso(daysAgo(2)), is_pinned: true });
+  const van = await create('vehicles', { reg_no: `ATD-${int(1000, 9999)}`, model: 'Toyota Hiace 2016', type: 'Hiace', capacity: 16, driver_name: 'Muhammad Akram', driver_phone: mobile(), status: 'Active' });
+  await create('routes', { name: 'Mandian – Supply – Kakul', vehicle_id: van || undefined, stops: 'Mandian Chowk\nSupply Bazar\nFawara Chowk\nPMA Kakul Road', pickup_time: '07:00', drop_time: '14:15', monthly_fare: 4500 });
+  await create('notices', { title: 'Winter vacation schedule', body: 'Due to the cold weather in Abbottabad, winter vacation will run from 20 December to 31 January. Classes resume on 1 February.', audience: 'All', publish_date: iso(daysAgo(2)), is_pinned: true });
   await create('notices', { title: 'Parent-teacher meeting', body: 'PTM for all classes will be held on Saturday from 9:00 am to 12:00 pm. Report cards of the first term will be shared.', audience: 'Parents', publish_date: iso(daysAgo(5)) });
   await create('notices', { title: 'Staff meeting', body: 'All teaching staff are requested to attend a short meeting in the staff room after school on Thursday.', audience: 'Staff', publish_date: iso(daysAgo(1)) });
   await create('events', { title: 'Quaid-e-Azam Day', type: 'Holiday', start_date: `${TODAY.getFullYear()}-12-25`, description: 'Public holiday' });
