@@ -7,7 +7,8 @@ export interface AppConfig {
   port: number;
   host: string;
   dataDir: string;
-  dbPath: string;
+  /** PostgreSQL connection string (Neon in production). Unset: embedded PostgreSQL in DATA_DIR/pgdata. */
+  databaseUrl?: string;
   jwtSecret: string;
   tokenTtl: string;
   corsOrigins: string[];
@@ -29,7 +30,7 @@ function loadSecret(dataDir: string): string {
   return secret;
 }
 
-/** Folder holding the database and the signing secret (DATA_DIR, default apps/api/data). */
+/** Folder holding the embedded database (when DATABASE_URL is unset), backups and the signing secret (DATA_DIR, default apps/api/data). */
 export function resolveDataDir(): string {
   return path.resolve(process.env.DATA_DIR || path.join(import.meta.dirname, '..', '..', 'data'));
 }
@@ -41,7 +42,7 @@ export const appConfig = registerAs('app', (): AppConfig => {
     port: Number(process.env.PORT || 5050),
     host: process.env.HOST || '127.0.0.1',
     dataDir,
-    dbPath: process.env.DB_PATH || path.join(dataDir, 'ilmora.db'),
+    databaseUrl: process.env.DATABASE_URL?.trim() || undefined,
     jwtSecret: loadSecret(dataDir),
     tokenTtl: process.env.TOKEN_TTL || '12h',
     corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:3000').split(',').map((s) => s.trim()).filter(Boolean),

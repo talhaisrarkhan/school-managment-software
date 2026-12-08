@@ -59,9 +59,9 @@ export const LABEL_SQL: Record<string, string> = {
 
 type Def = Omit<ResourceDef, 'key' | 'table'> & { table?: string };
 
-export function nextAdmissionNo(db: DatabaseService, schoolId: number): string {
+export async function nextAdmissionNo(db: DatabaseService, schoolId: number): Promise<string> {
   const prefix = `ADM-${new Date().getFullYear()}-`;
-  const last = db.get('SELECT admission_no FROM students WHERE school_id = ? AND admission_no LIKE ? ORDER BY admission_no DESC LIMIT 1', schoolId, `${prefix}%`);
+  const last = await db.get('SELECT admission_no FROM students WHERE school_id = ? AND admission_no ILIKE ? ORDER BY admission_no DESC LIMIT 1', schoolId, `${prefix}%`);
   const n = last ? Number.parseInt(last.admission_no.slice(prefix.length), 10) + 1 : 1;
   return `${prefix}${String(n).padStart(4, '0')}`;
 }
@@ -102,7 +102,7 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
     sections: {
       label: 'Sections', singular: 'Section', read: STAFF_ROLES, write: M,
       orderBy: '(SELECT sort_order FROM classes c WHERE c.id = t.class_id), t.name',
-      scope: (u) => (u.role === 'teacher' ? { where: `t.id IN (${inList(teacherSectionIds(u))})` } : null),
+      scope: async (u) => (u.role === 'teacher' ? { where: `t.id IN (${inList(await teacherSectionIds(u))})` } : null),
       filters: ['class_id'],
       fields: [
         ref('class_id', 'Class', 'classes', { ...req, ...L }),
@@ -130,7 +130,7 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
     allocations: {
       label: 'Subject Allocation', singular: 'Allocation', read: STAFF_ROLES, write: M,
       orderBy: 't.section_id, t.subject_id', filters: ['section_id', 'teacher_id', 'subject_id'],
-      scope: (u) => (u.role === 'teacher' ? { where: `t.section_id IN (${inList(teacherSectionIds(u))})` } : null),
+      scope: async (u) => (u.role === 'teacher' ? { where: `t.section_id IN (${inList(await teacherSectionIds(u))})` } : null),
       fields: [
         ref('section_id', 'Class / Section', 'sections', { ...req, ...L }),
         ref('subject_id', 'Subject', 'subjects', { ...req, ...L }),
@@ -153,9 +153,9 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
         ref('teacher_id', 'Teacher', 'staff', { ...L, optionFilter: { staff_type: 'Teaching' } }),
         f('room', 'Room'),
       ],
-      validate(row) {
+      async validate(row) {
         if (!row.teacher_id) return;
-        const clash = get(
+        const clash = await get(
           'SELECT t.id, (SELECT c.name || \' – \' || s.name FROM sections s JOIN classes c ON c.id = s.class_id WHERE s.id = t.section_id) AS sec FROM timetable t WHERE t.teacher_id = ? AND t.day = ? AND t.period = ? AND t.id <> ?',
           row.teacher_id, row.day, row.period, row.id ?? 0,
         );
@@ -191,12 +191,12 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
         f('eobi_no', 'EOBI #'),
         f('status', 'Status', 'select', { ...L, options: ['Active', 'On Leave', 'Resigned', 'Terminated'] }),
       ],
-      beforeSave(row, user, existing) {
+      async beforeSave(row, user, existing) {
         const sid = access.schoolId(user);
         if (!existing && !row.employee_no) {
-          const n = get('SELECT COUNT(*) n FROM staff WHERE school_id = ?', sid).n + 1;
+          const n = (await get('SELECT COUNT(*) n FROM staff WHERE school_id = ?', sid)).n + 1;
           row.employee_no = `EMP-${String(n).padStart(4, '0')}`;
-          while (get('SELECT 1 FROM staff WHERE school_id = ? AND employee_no = ?', sid, row.employee_no)) row.employee_no += 'A';
+          while (await get('SELECT 1 FROM staff WHERE school_id = ? AND employee_no = ?', sid, row.employee_no)) row.employee_no += 'A';
         }
       },
       inUse: [{ sql: 'SELECT COUNT(*) n FROM payroll WHERE staff_id = ?', label: 'payroll records' }],
@@ -223,11 +223,11 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
     students: {
       label: 'Students', singular: 'Student', read: [...M, 'accountant', 'receptionist', 'teacher', 'transport', 'warden', 'librarian'],
       write: [...M, 'receptionist'],
-      orderBy: '(SELECT c.sort_order FROM sections s JOIN classes c ON c.id = s.class_id WHERE s.id = t.section_id), t.section_id, CAST(t.roll_no AS INTEGER), t.name',
+      orderBy: '(SELECT c.sort_order FROM sections s JOIN classes c ON c.id = s.class_id WHERE s.id = t.section_id), t.section_id, to_int(t.roll_no), t.name',
       search: ['name', 'admission_no', 'father_name', 'b_form', 'phone', 'roll_no'],
       filters: ['section_id', 'status', 'gender', 'route_id', 'room_id', 'parent_id'],
-      scope(u) {
-        if (u.role === 'teacher') return { where: `t.section_id IN (${inList(teacherSectionIds(u))})` };
+      async scope(u) {
+        if (u.role === 'teacher') return { where: `t.section_id IN (${inList(await teacherSectionIds(u))})` };
         if (u.role === 'transport') return { where: 't.route_id IS NOT NULL' };
         if (u.role === 'warden') return { where: 't.room_id IS NOT NULL' };
         return null;
@@ -257,8 +257,8 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
         f('board_reg_no', 'Board registration #', 'text', { help: 'BISE / university registration number' }),
         f('leaving_date', 'Leaving date', 'date'),
       ],
-      beforeSave(row, user, existing) {
-        if (!existing && !row.admission_no) row.admission_no = nextAdmissionNo(db, access.schoolId(user));
+      async beforeSave(row, user, existing) {
+        if (!existing && !row.admission_no) row.admission_no = await nextAdmissionNo(db, access.schoolId(user));
         if (!existing && !row.admission_date) row.admission_date = today();
         if (!existing && !row.status) row.status = 'Active';
       },
@@ -377,12 +377,12 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
         f('copies', 'Total copies', 'number', { ...req, ...L, min: 0 }),
         f('available', 'Available', 'number', { ...L, readonly: true }),
       ],
-      beforeSave(row, user, existing) {
+      async beforeSave(row, user, existing) {
         const sid = access.schoolId(user);
         const copies = Number(row.copies ?? existing?.copies ?? 1);
         if (!existing) {
           row.available = copies;
-          if (!row.accession_no) row.accession_no = `LIB-${String(get('SELECT COUNT(*) n FROM books WHERE school_id = ?', sid).n + 1).padStart(5, '0')}`;
+          if (!row.accession_no) row.accession_no = `LIB-${String((await get('SELECT COUNT(*) n FROM books WHERE school_id = ?', sid)).n + 1).padStart(5, '0')}`;
         } else {
           const issued = existing.copies - existing.available;
           if (copies < issued) throw bad(`${issued} copies are currently issued; total copies cannot be lower than that.`);
@@ -569,7 +569,7 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
     homework: {
       label: 'Homework / Diary', singular: 'Homework', read: [...M, 'teacher'], write: [...M, 'teacher'],
       orderBy: 't.date DESC, t.id DESC', filters: ['section_id', 'subject_id'], search: ['title', 'details'],
-      scope: (u) => (u.role === 'teacher' ? { where: `t.section_id IN (${inList(teacherSectionIds(u))})` } : null),
+      scope: async (u) => (u.role === 'teacher' ? { where: `t.section_id IN (${inList(await teacherSectionIds(u))})` } : null),
       fields: [
         ref('section_id', 'Class / Section', 'sections', { ...req, ...L }),
         ref('subject_id', 'Subject', 'subjects', L),
@@ -579,9 +579,9 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
         f('details', 'Details', 'textarea'),
         ref('teacher_id', 'Teacher', 'staff', { ...L, readonly: true }),
       ],
-      beforeSave(row, user, existing) {
+      async beforeSave(row, user, existing) {
         if (user.role === 'teacher') {
-          if (!teacherSectionIds(user).includes(Number(row.section_id ?? existing?.section_id))) {
+          if (!(await teacherSectionIds(user)).includes(Number(row.section_id ?? existing?.section_id))) {
             throw bad('You can only post homework for your own classes.');
           }
           if (existing && existing.teacher_id !== user.staff_id) throw bad('You can only edit homework you posted.');

@@ -49,11 +49,11 @@ export class ResourcesService {
   }
 
   /** Lookup options for dropdowns (staff only, strictly scoped to the caller's school). */
-  options(user: AuthUser, key: string, query: Query) {
+  async options(user: AuthUser, key: string, query: Query) {
     if (!STAFF_ROLES.includes(user.role)) throw forbidden();
     const sid = this.access.schoolId(user);
     const def = this.resource(key);
-    const scope = def.scope?.(user);
+    const scope = await def.scope?.(user);
     const parts = ['r.school_id = ?'];
     const params: unknown[] = [sid];
     if (scope?.where) { parts.push(`(${scope.where.replace(/\bt\./g, 'r.')})`); params.push(...(scope.params || [])); }
@@ -65,17 +65,17 @@ export class ResourcesService {
     if (def.key === 'staff' && !query.status) parts.push("r.status IN ('Active','On Leave')");
     const label = LABEL_SQL[def.key] || 'r.id';
     const q = String(query.q || '').trim();
-    if (q) { parts.push(`(${label}) LIKE ?`); params.push(`%${q}%`); }
+    if (q) { parts.push(`CAST((${label}) AS TEXT) ILIKE ?`); params.push(`%${q}%`); }
     const order = def.key === 'sections'
       ? '(SELECT c.sort_order FROM classes c WHERE c.id = r.class_id), r.name'
       : def.key === 'classes' ? 'r.sort_order' : 'label';
-    const rows = this.db.all(`SELECT r.id, ${label} AS label FROM ${def.table} r WHERE ${parts.join(' AND ')} ORDER BY ${order} LIMIT 3000`, ...params);
+    const rows = await this.db.all(`SELECT r.id, ${label} AS label FROM ${def.table} r WHERE ${parts.join(' AND ')} ORDER BY ${order} LIMIT 3000`, ...params);
     return { rows };
   }
 
-  list(user: AuthUser, key: string, query: Query) {
+  async list(user: AuthUser, key: string, query: Query) {
     const def = this.readable(user, key);
-    const { where, params } = this.whereFor(def, user, query);
+    const { where, params } = await this.whereFor(def, user, query);
     const pageSize = Math.min(int(query.pageSize, 25)!, def.pageMax || 2000);
     const page = Math.max(int(query.page, 1)!, 1);
     const sortable = new Set([...realFields(def).map((fd) => fd.name), ...(def.extraCols || []).map((e) => e.name)]);
@@ -83,71 +83,71 @@ export class ResourcesService {
     const sort = sortCol
       ? `${def.extraCols?.some((e) => e.name === sortCol) ? '' : 't.'}${sortCol} ${query.dir === 'desc' ? 'DESC' : 'ASC'}`
       : def.orderBy || 't.id DESC';
-    const total = this.db.num(`SELECT COUNT(*) AS n FROM ${def.table} t WHERE ${where}`, ...params);
-    const rows = this.db.all(`${this.selectSql(def)} WHERE ${where} ORDER BY ${sort} LIMIT ? OFFSET ?`, ...params, pageSize, (page - 1) * pageSize);
+    const total = await this.db.num(`SELECT COUNT(*) AS n FROM ${def.table} t WHERE ${where}`, ...params);
+    const rows = await this.db.all(`${this.selectSql(def)} WHERE ${where} ORDER BY ${sort} LIMIT ? OFFSET ?`, ...params, pageSize, (page - 1) * pageSize);
     return { rows, total, page, pageSize };
   }
 
-  findOne(user: AuthUser, key: string, id: number | null) {
+  async findOne(user: AuthUser, key: string, id: number | null) {
     const def = this.readable(user, key);
-    const row = this.loadOne(def, user, id);
+    const row = await this.loadOne(def, user, id);
     if (!row) throw notFound();
     return row;
   }
 
-  create(user: AuthUser, key: string, body: Row) {
+  async create(user: AuthUser, key: string, body: Row) {
     const def = this.writable(user, key);
     const sid = this.access.schoolId(user);
     const row = this.coerce(def, body || {}, null);
     row.school_id = sid;
-    this.assertRefsBelongToSchool(def, row, sid);
-    const id = this.db.tx(() => {
-      def.beforeSave?.(row, user, null);
-      def.validate?.(row);
-      const newId = this.db.insert(def.table, this.pick(def, row));
-      this.runAfter(def, { ...row, id: newId }, user);
-      this.db.audit(user, 'create', def.key, newId, def.key === 'users' ? { username: row.username, role: row.role } : undefined);
+    await this.assertRefsBelongToSchool(def, row, sid);
+    const id = await this.db.tx(async () => {
+      await def.beforeSave?.(row, user, null);
+      await def.validate?.(row);
+      const newId = await this.db.insert(def.table, this.pick(def, row));
+      await this.runAfter(def, { ...row, id: newId }, user);
+      await this.db.audit(user, 'create', def.key, newId, def.key === 'users' ? { username: row.username, role: row.role } : undefined);
       return newId;
     });
-    return this.loadOne(def, user, id);
+    return await this.loadOne(def, user, id);
   }
 
-  update(user: AuthUser, key: string, id: number | null, body: Row) {
+  async update(user: AuthUser, key: string, id: number | null, body: Row) {
     const def = this.writable(user, key);
     const sid = this.access.schoolId(user);
-    const existing = this.db.get(`SELECT * FROM ${def.table} WHERE id = ? AND school_id = ?`, id, sid);
-    if (!existing || !this.loadOne(def, user, id)) throw notFound();
+    const existing = await this.db.get(`SELECT * FROM ${def.table} WHERE id = ? AND school_id = ?`, id, sid);
+    if (!existing || !await this.loadOne(def, user, id)) throw notFound();
     const row = this.coerce(def, body || {}, existing);
     row.school_id = sid;
-    this.assertRefsBelongToSchool(def, row, sid);
-    this.db.tx(() => {
-      def.beforeSave?.(row, user, existing);
-      def.validate?.({ ...existing, ...row, id });
+    await this.assertRefsBelongToSchool(def, row, sid);
+    await this.db.tx(async () => {
+      await def.beforeSave?.(row, user, existing);
+      await def.validate?.({ ...existing, ...row, id });
       const data = this.pick(def, row);
       delete data.school_id; // school_id is immutable once created
       const cols = Object.keys(data);
-      if (cols.length) this.db.run(`UPDATE ${def.table} SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ? AND school_id = ?`, ...cols.map((c) => data[c]), id, sid);
-      this.runAfter(def, { ...existing, ...row, id }, user);
-      this.db.audit(user, 'update', def.key, id, def.key === 'users'
+      if (cols.length) await this.db.run(`UPDATE ${def.table} SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ? AND school_id = ?`, ...cols.map((c) => data[c]), id, sid);
+      await this.runAfter(def, { ...existing, ...row, id }, user);
+      await this.db.audit(user, 'update', def.key, id, def.key === 'users'
         ? { fields: cols.filter((c) => c !== 'password_hash'), passwordChanged: cols.includes('password_hash') }
         : { fields: cols });
     });
-    return this.loadOne(def, user, id);
+    return await this.loadOne(def, user, id);
   }
 
-  remove(user: AuthUser, key: string, id: number | null) {
+  async remove(user: AuthUser, key: string, id: number | null) {
     const def = this.writable(user, key);
     const sid = this.access.schoolId(user);
-    const existing = this.db.get(`SELECT * FROM ${def.table} WHERE id = ? AND school_id = ?`, id, sid);
-    if (!existing || !this.loadOne(def, user, id)) throw notFound();
+    const existing = await this.db.get(`SELECT * FROM ${def.table} WHERE id = ? AND school_id = ?`, id, sid);
+    if (!existing || !await this.loadOne(def, user, id)) throw notFound();
     for (const check of def.inUse || []) {
-      const n = this.db.num(check.sql, id);
+      const n = await this.db.num(check.sql, id);
       if (n > 0) throw conflict(`Cannot delete: ${n} ${check.label} linked to this ${def.singular.toLowerCase()}.`);
     }
-    def.beforeDelete?.(existing, user);
-    this.db.tx(() => {
-      this.db.run(`DELETE FROM ${def.table} WHERE id = ? AND school_id = ?`, id, sid);
-      this.db.audit(user, 'delete', def.key, id);
+    await def.beforeDelete?.(existing, user);
+    await this.db.tx(async () => {
+      await this.db.run(`DELETE FROM ${def.table} WHERE id = ? AND school_id = ?`, id, sid);
+      await this.db.audit(user, 'delete', def.key, id);
     });
     return { ok: true };
   }
@@ -196,12 +196,12 @@ export class ResourcesService {
 
   // ── internals ──
 
-  private assertRefsBelongToSchool(def: ResourceDef, row: Row, schoolId: number) {
+  private async assertRefsBelongToSchool(def: ResourceDef, row: Row, schoolId: number) {
     for (const fd of realFields(def)) {
       if (fd.type !== 'ref' || !fd.ref || row[fd.name] == null) continue;
       const refDef = this.defs[fd.ref];
       if (!refDef) continue;
-      const exists = this.db.get(`SELECT 1 FROM ${refDef.table} WHERE id = ? AND school_id = ?`, row[fd.name], schoolId);
+      const exists = await this.db.get(`SELECT 1 FROM ${refDef.table} WHERE id = ? AND school_id = ?`, row[fd.name], schoolId);
       if (!exists) throw bad(`Selected ${fd.label.toLowerCase()} was not found in your institution.`, { [fd.name]: 'Invalid selection' });
     }
   }
@@ -236,7 +236,7 @@ export class ResourcesService {
     return `SELECT ${cols.join(', ')} FROM ${def.table} t`;
   }
 
-  private whereFor(def: ResourceDef, user: AuthUser, query: Query) {
+  private async whereFor(def: ResourceDef, user: AuthUser, query: Query) {
     const parts = ['1=1'];
     const params: unknown[] = [];
 
@@ -245,7 +245,7 @@ export class ResourcesService {
       params.push(this.access.schoolId(user));
     }
 
-    const scope = def.scope?.(user);
+    const scope = await def.scope?.(user);
     if (scope?.where) { parts.push(`(${scope.where})`); params.push(...(scope.params || [])); }
 
     const q = String(query.q || '').trim();
@@ -253,7 +253,7 @@ export class ResourcesService {
       const searchable = def.search
         || realFields(def).filter((fd) => ['text', 'phone', 'cnic', 'email'].includes(fd.type)).map((fd) => fd.name).slice(0, 4);
       if (searchable.length) {
-        parts.push(`(${searchable.map((c) => `t.${c} LIKE ?`).join(' OR ')})`);
+        parts.push(`(${searchable.map((c) => `t.${c} ILIKE ?`).join(' OR ')})`);
         searchable.forEach(() => params.push(`%${q}%`));
       }
     }
@@ -268,12 +268,12 @@ export class ResourcesService {
     return { where: parts.join(' AND '), params };
   }
 
-  private loadOne(def: ResourceDef, user: AuthUser, id: number | null) {
-    const { where, params } = this.whereFor(def, user, {});
-    return this.db.get(`${this.selectSql(def)} WHERE ${where} AND t.id = ?`, ...params, id);
+  private async loadOne(def: ResourceDef, user: AuthUser, id: number | null) {
+    const { where, params } = await this.whereFor(def, user, {});
+    return await this.db.get(`${this.selectSql(def)} WHERE ${where} AND t.id = ?`, ...params, id);
   }
 
-  private runAfter(def: ResourceDef, row: Row, user: AuthUser) {
-    for (const [sql, ...params] of def.afterSave?.(row, user) || []) this.db.run(sql, ...params);
+  private async runAfter(def: ResourceDef, row: Row, user: AuthUser) {
+    for (const [sql, ...params] of await def.afterSave?.(row, user) || []) await this.db.run(sql, ...params);
   }
 }

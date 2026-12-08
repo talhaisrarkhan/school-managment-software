@@ -33,7 +33,8 @@ The system covers Pakistani institutions from Playgroup through Matric and Inter
 
 ## Requirements
 
-- **Node.js 22.13 or newer** (Node 24 recommended). Taleem360 uses Node's built-in SQLite, so there is no database server to install.
+- **Node.js 22.13 or newer** (Node 24 recommended).
+- **Database:** PostgreSQL. Hosted deployments set `DATABASE_URL` (Neon in production). Without it the API runs an embedded PostgreSQL (PGlite) in `apps/api/data/pgdata`, so a single computer needs no database server.
 - **macOS, Windows or Linux.**
 - **For the mobile apps only:**
   - iOS: Xcode 16 or newer on a Mac.
@@ -45,14 +46,14 @@ Taleem360 is two apps that run side by side:
 
 | App | Stack | Port | Role |
 |---|---|---|---|
-| `apps/api` | NestJS 12 · TypeScript · Node `node:sqlite` | 5050 | REST API under `/api`: auth, permissions, all business rules, database |
+| `apps/api` | NestJS 12 · TypeScript · PostgreSQL (`pg`, or PGlite when `DATABASE_URL` is unset) | 5050 | REST API under `/api`: auth, permissions, all business rules, database |
 | `apps/web` | Next.js 16 App Router · React 19 | 3000 | Web portal. `/api/*` is proxied to the API, so the browser talks to one origin |
 
 How the API is organised (`apps/api/src`):
 
 - `config/`: typed configuration (`registerAs('app')`). It reads `.env`, and the JWT secret is auto-generated in `data/.jwt-secret`.
 - `common/`: guards (JWT → roles), decorators (`@Public`, `@Roles`, `@CurrentUser`), a global exception filter (`{error, details}`), zod validation and utilities.
-- `database/`: `DatabaseService` wrapping `node:sqlite`, with transactions, settings, audit and backup.
+- `database/`: `DatabaseService` over PostgreSQL (`drivers.ts`: Neon/Postgres pool or embedded PGlite), with transactions that follow the async call chain, settings, audit and backup; `schema.sql` is applied on every start; `legacy-import.ts` moves a former SQLite database across once.
 - `modules/`: one Nest module per area (auth, students, attendance, exams, fees, payroll, library, communication, portal, dashboard, reports, admin, plus generic `resources` CRUD).
 
 Security defaults:
@@ -106,8 +107,9 @@ The older Capacitor projects in `legacy/web` (previous Vite client) are kept for
 
 ## Data and backups
 
-- The database is a single file, `apps/api/data/ilmora.db`. It holds all schools, each isolated by `school_id`.
-- **Backups:** the superadmin can download a consistent copy from *Overview & Analytics → Backup*. Copies are also kept in `apps/api/data/backups/`. A backup contains every school's data, so keep it private.
+- All schools live in one PostgreSQL database, each isolated by `school_id`: Neon in production (`DATABASE_URL`), or the embedded PostgreSQL in `apps/api/data/pgdata` on a single computer.
+- **Moving from the old SQLite version:** on the first start with an empty PostgreSQL database, `apps/api/data/ilmora.db` (or the last Vercel Blob copy) is copied across automatically, ids included. The SQLite file is left untouched.
+- **Backups:** Neon keeps its own point-in-time history. The superadmin can also download every table as gzip-compressed JSON from *Overview & Analytics → Backup* (`GET /api/admin/backup`). A backup contains every school's data, so keep it private.
 - There is no demo data. To try the system:
   1. register a school at `/signup`;
   2. approve it as the superadmin;
@@ -152,10 +154,13 @@ API (`apps/api/.env`, see `.env.example`):
 | `HOST` | `127.0.0.1` | `0.0.0.0` allows other devices (what `start:lan` does) |
 | `CORS_ORIGINS` | `http://localhost:3000` | Browser origins allowed to call the API directly |
 | `TOKEN_TTL` | `12h` | How long a sign-in lasts |
-| `DATA_DIR` | `apps/api/data` | Database, backups and secret key |
+| `DATABASE_URL` | embedded PGlite | PostgreSQL connection string (Neon: the pooled URL with `?sslmode=require`) |
+| `DATABASE_POOL_SIZE` | `10` | Connections the API keeps open to PostgreSQL |
+| `DATA_DIR` | `apps/api/data` | Embedded database (without `DATABASE_URL`) and the secret key |
 | `JWT_SECRET` | generated in `DATA_DIR/.jwt-secret` | Token signing key. Set it explicitly in hosted deployments |
 | `TRUST_PROXY` | `loopback` | Proxies whose `X-Forwarded-For` is trusted (used for rate limits). Use `2` behind Vercel → Railway |
-| `BLOB_READ_WRITE_TOKEN` / `CLOUD_BACKUP_PATH` / `CLOUD_BACKUP_INTERVAL_SECONDS` | off / `ilmora/data.bin` / `120` | Keeps a copy of `DATA_DIR` in a private Vercel Blob store and restores it on an empty disk (Render free plan) |
+| `BLOB_READ_WRITE_TOKEN` / `CLOUD_BACKUP_PATH` | off / `ilmora/data.bin` | Where the one-time move from SQLite finds the last cloud copy of the old data. Not needed afterwards |
+| `LEGACY_SQLITE_PATH` / `LEGACY_IMPORT` | `DATA_DIR/ilmora.db` / on | Old SQLite file to import into an empty PostgreSQL database; `off` skips it |
 | `DIRECTORY_SEED` | — | Directory files to import as unclaimed marketplace listings, e.g. `abbottabad` (see docs/features/marketplace-and-superadmin.md) |
 | `BOOTSTRAP_SUPERADMIN_USERNAME` / `_PASSWORD` / `_NAME` / `_EMAIL` | — | First superadmin, read by `npm run bootstrap`. Remove after first use |
 
@@ -163,7 +168,7 @@ Web (`apps/web/.env.example`): `API_URL` (default `http://127.0.0.1:5050`) is wh
 
 ## Name
 
-The platform was renamed from *Ilmora* to **Taleem360**. Stored identifiers keep the old name so existing data and deployments keep working: the database file `ilmora.db`, the backup format magic `ILMORA-DATA-1`, the cloud backup path `ilmora/data.bin`, the Blob store `ilmora-data`, the Render service `ilmora-api-suuz` and the Vercel project `ilmora-schools` (both https://taleem360-schools.vercel.app and https://ilmora-schools.vercel.app serve the site).
+The platform was renamed from *Ilmora* to **Taleem360**. Stored identifiers keep the old name so existing data and deployments keep working: the former SQLite file `ilmora.db` (imported once into PostgreSQL), the backup format magic `ILMORA-DATA-1`, the cloud backup path `ilmora/data.bin`, the Blob store `ilmora-data`, the Render service `ilmora-api-suuz` and the Vercel project `ilmora-schools` (both https://taleem360-schools.vercel.app and https://ilmora-schools.vercel.app serve the site).
 
 ## Project layout
 

@@ -16,34 +16,35 @@ export class AdminController {
 
   @Get('settings')
   @Roles(MANAGEMENT, 'accountant')
-  settings(@CurrentUser() user: AuthUser) {
-    return this.admin.getSettings(user);
+  async settings(@CurrentUser() user: AuthUser) {
+    return await this.admin.getSettings(user);
   }
 
   @Put('settings')
   @Roles('admin')
-  updateSettings(@CurrentUser() user: AuthUser, @Body() body: Row) {
-    return this.admin.updateSettings(user, body || {});
+  async updateSettings(@CurrentUser() user: AuthUser, @Body() body: Row) {
+    return await this.admin.updateSettings(user, body || {});
   }
 
   @Post('users/:id/reset-password')
   @Roles('admin')
   @HttpCode(200)
-  resetPassword(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body({ schema: resetSchema }) body?: { password?: string }) {
-    return this.admin.resetPassword(user, id, body?.password);
+  async resetPassword(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body({ schema: resetSchema }) body?: { password?: string }) {
+    return await this.admin.resetPassword(user, id, body?.password);
   }
 
   @Post('users/generate')
   @Roles('admin')
   @HttpCode(200)
-  generate(@CurrentUser() user: AuthUser, @Body({ schema: generateSchema }) body: { type: LoginType }) {
-    return this.admin.generateLogins(user, body.type);
+  async generate(@CurrentUser() user: AuthUser, @Body({ schema: generateSchema }) body: { type: LoginType }) {
+    return await this.admin.generateLogins(user, body.type);
   }
 
   @Get('admin/backup')
   @Roles('superadmin')
-  backup(@CurrentUser() user: AuthUser, @Res() res: Response) {
-    const { file, name } = this.admin.createBackup(user);
-    res.download(file, name);
+  async backup(@CurrentUser() user: AuthUser, @Res() res: Response) {
+    const { data, name } = await this.admin.createBackup(user);
+    res.set({ 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
+    res.send(data);
   }
 }

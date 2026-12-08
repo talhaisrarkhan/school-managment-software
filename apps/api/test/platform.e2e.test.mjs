@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'taleem360-e2e-'));
 process.env.DATA_DIR = dataDir;
@@ -205,7 +206,12 @@ describe('superadmin authorization', () => {
 
   test('only the superadmin can download the full database backup', async () => {
     assert.equal((await call('GET', '/api/admin/backup', { token: tokens.a })).status, 403);
-    assert.equal((await call('GET', '/api/admin/backup', { token: tokens.root })).status, 200);
+    const res = await fetch(`${base}/api/admin/backup`, { headers: { authorization: `Bearer ${tokens.root}` } });
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-disposition'), /taleem360-backup-.*\.json\.gz/);
+    const dump = JSON.parse(zlib.gunzipSync(Buffer.from(await res.arrayBuffer())).toString('utf8'));
+    assert.equal(dump.format, 'taleem360-backup');
+    assert.ok(dump.tables.schools.length >= 2 && Array.isArray(dump.tables.fee_invoices));
   });
 
   test('superadmin cannot read school management data directly', async () => {

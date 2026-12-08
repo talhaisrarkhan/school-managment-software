@@ -4,7 +4,7 @@ Taleem360 is one deployment serving many schools (tenants), plus a public market
 
 ## Data model
 
-- One SQLite database (`apps/api/data/ilmora.db`).
+- One PostgreSQL database: Neon in production (`DATABASE_URL`), or the embedded PostgreSQL (PGlite) in `apps/api/data/pgdata` on a single computer.
 - `schools` is the tenant table. It holds each school's public profile, its status (`Pending`, `Approved`, `Rejected`, `Suspended`), the admin username chosen at signup, and a bcrypt hash of the password chosen at signup (kept only until approval).
 - Every operational table (students, staff, fees, attendance, exams, settings, audit log…) has a `school_id` column with `ON DELETE CASCADE` to `schools`.
 - `users.school_id` ties every login to one school. Superadmins have `school_id = NULL`.

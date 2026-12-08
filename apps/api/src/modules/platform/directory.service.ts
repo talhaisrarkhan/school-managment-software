@@ -19,12 +19,12 @@ export class DirectoryService implements OnModuleInit {
 
   constructor(private readonly db: DatabaseService) {}
 
-  onModuleInit() {
-    this.importFromEnv();
+  async onModuleInit() {
+    await this.importFromEnv();
   }
 
   /** DIRECTORY_SEED=abbottabad[,other] imports src/modules/platform/directory/<name>.json at start. */
-  importFromEnv() {
+  async importFromEnv() {
     const names = (process.env.DIRECTORY_SEED || '').split(',').map((n) => n.trim()).filter(Boolean);
     for (const name of names) {
       if (!/^[a-z0-9-]+$/.test(name)) {
@@ -37,20 +37,20 @@ export class DirectoryService implements OnModuleInit {
         continue;
       }
       const { region, listings } = directoryFile.parse(JSON.parse(fs.readFileSync(file, 'utf8')));
-      const added = this.importListings(listings);
+      const added = await this.importListings(listings);
       if (added) this.logger.log(`Directory ${region}: added ${added} of ${listings.length} listings.`);
     }
   }
 
   /** Returns how many listings were added. A listing imported before, or whose slug is taken, is skipped. */
-  importListings(listings: DirectoryListing[]): number {
-    return this.db.tx(() => {
+  async importListings(listings: DirectoryListing[]): Promise<number> {
+    return await this.db.tx(async () => {
       let added = 0;
       for (const l of listings) {
-        if (this.db.get('SELECT 1 FROM directory_imports WHERE slug = ?', l.slug)) continue;
-        this.db.insert('directory_imports', { slug: l.slug, source_url: l.source_url });
-        if (this.db.get('SELECT 1 FROM schools WHERE slug = ?', l.slug)) continue;
-        const id = this.db.insert('schools', {
+        if (await this.db.get('SELECT 1 FROM directory_imports WHERE slug = ?', l.slug)) continue;
+        await this.db.insert('directory_imports', { slug: l.slug, source_url: l.source_url });
+        if (await this.db.get('SELECT 1 FROM schools WHERE slug = ?', l.slug)) continue;
+        const id = await this.db.insert('schools', {
           slug: l.slug,
           name: l.name,
           short_name: l.short_name || null,
@@ -75,7 +75,7 @@ export class DirectoryService implements OnModuleInit {
           status: 'Approved',
           approved_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
         });
-        this.db.audit(null, 'directory-import', 'schools', id, { name: l.name, city: l.city, source: l.source_url });
+        await this.db.audit(null, 'directory-import', 'schools', id, { name: l.name, city: l.city, source: l.source_url });
         added++;
       }
       return added;

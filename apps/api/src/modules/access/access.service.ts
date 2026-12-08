@@ -32,18 +32,18 @@ export class AccessService {
   }
 
   /** Sections a teacher is class teacher of, is allocated to, or has periods in (within their school). */
-  teacherSectionIds(staffId: number | null | undefined, schoolId: number): number[] {
+  async teacherSectionIds(staffId: number | null | undefined, schoolId: number): Promise<number[]> {
     if (!staffId) return [];
-    return this.db.all<{ id: number }>(
+    return (await this.db.all<{ id: number }>(
       `SELECT id FROM sections WHERE school_id = ? AND class_teacher_id = ?
        UNION SELECT section_id FROM allocations WHERE school_id = ? AND teacher_id = ?
        UNION SELECT section_id FROM timetable WHERE school_id = ? AND teacher_id = ?`,
       schoolId, staffId, schoolId, staffId, schoolId, staffId,
-    ).map((r) => r.id);
+    )).map((r) => r.id);
   }
 
-  loadStudent(id: number | null, schoolId: number): Row {
-    const s = this.db.get(`${STUDENT_SQL} WHERE s.id = ? AND s.school_id = ?`, id, schoolId);
+  async loadStudent(id: number | null, schoolId: number): Promise<Row> {
+    const s = await this.db.get(`${STUDENT_SQL} WHERE s.id = ? AND s.school_id = ?`, id, schoolId);
     if (!s) throw notFound('Student not found.');
     return s;
   }
@@ -53,30 +53,30 @@ export class AccessService {
    *  - the student themself, their parent, management, and the office roles;
    *  - a teacher only for sections they teach or are in charge of.
    */
-  assertStudentAccess(user: AuthUser, studentId: number | null, { allowOffice = true } = {}): Row {
+  async assertStudentAccess(user: AuthUser, studentId: number | null, { allowOffice = true } = {}): Promise<Row> {
     const sid = this.schoolId(user);
-    const s = this.loadStudent(studentId, sid);
+    const s = await this.loadStudent(studentId, sid);
     const ok =
       (user.role === 'student' && user.student_id === s.id) ||
       (user.role === 'parent' && !!user.parent_id && user.parent_id === s.parent_id) ||
       MANAGEMENT.includes(user.role) ||
       (allowOffice && ['accountant', 'receptionist'].includes(user.role)) ||
-      (user.role === 'teacher' && this.teacherSectionIds(user.staff_id, sid).includes(s.section_id));
+      (user.role === 'teacher' && (await this.teacherSectionIds(user.staff_id, sid)).includes(s.section_id));
     if (!ok) throw forbidden();
     return s;
   }
 
-  assertSectionAccess(user: AuthUser, sectionId: number | null) {
+  async assertSectionAccess(user: AuthUser, sectionId: number | null) {
     const sid = this.schoolId(user);
-    const sec = this.db.get('SELECT id FROM sections WHERE id = ? AND school_id = ?', Number(sectionId), sid);
+    const sec = await this.db.get('SELECT id FROM sections WHERE id = ? AND school_id = ?', Number(sectionId), sid);
     if (!sec) throw notFound('Section not found.');
     if (MANAGEMENT.includes(user.role)) return;
-    if (user.role === 'teacher' && this.teacherSectionIds(user.staff_id, sid).includes(Number(sectionId))) return;
+    if (user.role === 'teacher' && (await this.teacherSectionIds(user.staff_id, sid)).includes(Number(sectionId))) return;
     throw forbidden('You can only work with your own classes.');
   }
 
   /** Public platform info (when schoolId is null) or tenant school profile for printouts and portals. */
-  schoolInfo(schoolId?: number | null): Record<string, string> {
+  async schoolInfo(schoolId?: number | null): Promise<Record<string, string>> {
     if (!schoolId) {
       return {
         school_name: 'Taleem360 Platform',
@@ -84,8 +84,8 @@ export class AccessService {
         tagline: 'Dual-Nature School Marketplace & Campus Management OS',
       };
     }
-    const s = this.db.allSettings(schoolId);
-    const row = this.db.get<Row>(
+    const s = await this.db.allSettings(schoolId);
+    const row = await this.db.get<Row>(
       'SELECT name, short_name, city, address, phone, email, website, principal_name, tagline, affiliation, emis_code, established FROM schools WHERE id = ?',
       schoolId,
     );

@@ -8,57 +8,57 @@ export class PortalController {
   constructor(private readonly portal: PortalService) {}
 
   @Get('portal/children')
-  children(@CurrentUser() user: AuthUser) {
-    return this.portal.children(user);
+  async children(@CurrentUser() user: AuthUser) {
+    return await this.portal.children(user);
   }
 
   @Get('portal/:sid/overview')
-  overview(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number) {
-    return this.portal.overview(user, sid);
+  async overview(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number) {
+    return await this.portal.overview(user, sid);
   }
 
   @Get('portal/:sid/attendance')
-  attendance(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number, @Query('month') month?: string) {
-    return this.portal.attendance(user, sid, month);
+  async attendance(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number, @Query('month') month?: string) {
+    return await this.portal.attendance(user, sid, month);
   }
 
   @Get('portal/:sid/timetable')
-  timetable(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number) {
-    return this.portal.timetable(user, sid);
+  async timetable(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number) {
+    return await this.portal.timetable(user, sid);
   }
 
   @Get('portal/:sid/homework')
-  homework(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number) {
-    return this.portal.homework(user, sid);
+  async homework(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number) {
+    return await this.portal.homework(user, sid);
   }
 
   @Get('portal/:sid/results')
-  results(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number) {
-    return this.portal.results(user, sid);
+  async results(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number) {
+    return await this.portal.results(user, sid);
   }
 
   @Get('portal/:sid/fees')
-  fees(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number) {
-    return this.portal.fees(user, sid);
+  async fees(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number) {
+    return await this.portal.fees(user, sid);
   }
 
   @Get('portal/:sid/library')
-  library(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number) {
-    return this.portal.library(user, sid);
+  async library(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number) {
+    return await this.portal.library(user, sid);
   }
 
   @Get('portal/:sid/exams')
-  exams(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number) {
-    return this.portal.exams(user, sid);
+  async exams(@CurrentUser() user: AuthUser, @Param('sid', ParseIntPipe) sid: number) {
+    return await this.portal.exams(user, sid);
   }
 
   @Get('me/timetable')
-  myTimetable(@CurrentUser() user: AuthUser) {
-    return this.portal.myTimetable(user);
+  async myTimetable(@CurrentUser() user: AuthUser) {
+    return await this.portal.myTimetable(user);
   }
 
   @Get('me/attendance')
-  myAttendance(@CurrentUser() user: AuthUser, @Query('month') month?: string) {
-    return this.portal.myAttendance(user, month);
+  async myAttendance(@CurrentUser() user: AuthUser, @Query('month') month?: string) {
+    return await this.portal.myAttendance(user, month);
   }
 }

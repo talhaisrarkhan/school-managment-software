@@ -9,14 +9,14 @@ import { DatabaseService, type Row } from '../../database/database.service.js';
 export class GradingService {
   constructor(private readonly db: DatabaseService) {}
 
-  schemeFor(level: string | undefined, schoolId = 0) {
+  async schemeFor(level: string | undefined, schoolId = 0) {
     return level === 'Undergraduate'
-      ? this.db.getSetting('grading_scheme_ug', 'HEC (BS)', schoolId)
-      : this.db.getSetting('grading_scheme_school', 'IBCC 2026 (40% pass)', schoolId);
+      ? await this.db.getSetting('grading_scheme_ug', 'HEC (BS)', schoolId)
+      : await this.db.getSetting('grading_scheme_school', 'IBCC 2026 (40% pass)', schoolId);
   }
 
-  scale(scheme: string, schoolId: number): Row[] {
-    return this.db.all('SELECT * FROM grading_scales WHERE school_id = ? AND scheme = ? ORDER BY min_percent DESC', schoolId, scheme);
+  async scale(scheme: string, schoolId: number): Promise<Row[]> {
+    return await this.db.all('SELECT * FROM grading_scales WHERE school_id = ? AND scheme = ? ORDER BY min_percent DESC', schoolId, scheme);
   }
 
   gradeFor(pct: number, bands: Row[]): Row {

@@ -2,19 +2,21 @@
   "name": "@taleem360/api",
   "version": "2.1.0",
   "private": true,
-  "description": "Taleem360 REST API (NestJS + Node built-in SQLite)",
+  "description": "Taleem360 REST API (NestJS + PostgreSQL)",
   "scripts": {
     "build": "nest build",
     "start": "node --disable-warning=ExperimentalWarning dist/main.js",
     "dev": "nest start --watch",
     "bootstrap": "node --disable-warning=ExperimentalWarning dist/seed/seed.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.mjs"
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.mjs",
+    "test:postgres": "node test/run-on-postgres.mjs"
   },
   "engines": {
     "node": ">=22.13"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.2",
     "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.6.3",
@@ -24,6 +26,7 @@
     "@vercel/blob": "2.9.0",
     "bcryptjs": "^3.0.3",
     "helmet": "^8.3.0",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "zod": "^4.6.7"
@@ -32,6 +35,7 @@
     "@nestjs/cli": "^12.0.15",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "typescript": "^6.0.3"
   },
   "type": "module"

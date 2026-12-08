@@ -10,40 +10,40 @@ export class ExamsController {
   constructor(private readonly exams: ExamsService) {}
 
   @Get('marks/subjects')
-  markSubjects(@CurrentUser() user: AuthUser, @Query('section_id') sectionId: string) {
-    return this.exams.markSubjects(user, sectionId);
+  async markSubjects(@CurrentUser() user: AuthUser, @Query('section_id') sectionId: string) {
+    return await this.exams.markSubjects(user, sectionId);
   }
 
   @Get('marks/sheet')
-  markSheet(@CurrentUser() user: AuthUser, @Query() q: Record<string, string>) {
-    return this.exams.markSheet(user, q);
+  async markSheet(@CurrentUser() user: AuthUser, @Query() q: Record<string, string>) {
+    return await this.exams.markSheet(user, q);
   }
 
   @Post('marks/sheet')
   @HttpCode(200)
-  saveMarks(@CurrentUser() user: AuthUser, @Body() body: Row) {
-    return this.exams.saveMarks(user, body || {});
+  async saveMarks(@CurrentUser() user: AuthUser, @Body() body: Row) {
+    return await this.exams.saveMarks(user, body || {});
   }
 
   @Get('results')
-  results(@CurrentUser() user: AuthUser, @Query('exam_id') examId: string, @Query('section_id') sectionId: string) {
-    return this.exams.results(user, examId, sectionId);
+  async results(@CurrentUser() user: AuthUser, @Query('exam_id') examId: string, @Query('section_id') sectionId: string) {
+    return await this.exams.results(user, examId, sectionId);
   }
 
   @Get('results/card')
-  card(@CurrentUser() user: AuthUser, @Query('exam_id') examId: string, @Query('student_id') studentId: string) {
-    return this.exams.resultCard(user, examId, studentId);
+  async card(@CurrentUser() user: AuthUser, @Query('exam_id') examId: string, @Query('student_id') studentId: string) {
+    return await this.exams.resultCard(user, examId, studentId);
   }
 
   @Get('results/sections')
-  sections(@CurrentUser() user: AuthUser) {
-    return this.exams.resultSections(user);
+  async sections(@CurrentUser() user: AuthUser) {
+    return await this.exams.resultSections(user);
   }
 
   @Post('exams/:id/publish')
   @Roles(MANAGEMENT)
   @HttpCode(200)
-  publish(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body() body: { publish?: unknown }) {
-    return this.exams.publish(user, id, body?.publish);
+  async publish(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body() body: { publish?: unknown }) {
+    return await this.exams.publish(user, id, body?.publish);
   }
 }

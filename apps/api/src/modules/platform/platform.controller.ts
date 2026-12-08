@@ -28,129 +28,129 @@ export class PlatformController {
 
   @Public()
   @Get('public/marketplace')
-  marketplace(@Query() query: { city?: string; type?: string; q?: string; featured?: string }) {
-    return this.platform.marketplace(query);
+  async marketplace(@Query() query: { city?: string; type?: string; q?: string; featured?: string }) {
+    return await this.platform.marketplace(query);
   }
 
   @Public()
   @Get('public/marketplace/:slugOrId')
-  publicDetail(@Param('slugOrId') slugOrId: string) {
-    return this.platform.publicSchoolDetail(slugOrId);
+  async publicDetail(@Param('slugOrId') slugOrId: string) {
+    return await this.platform.publicSchoolDetail(slugOrId);
   }
 
   @Public()
   @Throttle({ default: { limit: 15, ttl: 60_000 } })
   @Post('public/marketplace/:id/contact')
   @HttpCode(201)
-  contact(@Param('id', ParseIntPipe) id: number, @Body({ schema: contactSchoolSchema }) body: ContactSchoolDto) {
-    return this.platform.contactSchool(id, body);
+  async contact(@Param('id', ParseIntPipe) id: number, @Body({ schema: contactSchoolSchema }) body: ContactSchoolDto) {
+    return await this.platform.contactSchool(id, body);
   }
 
   @Public()
   @Throttle({ default: { limit: 8, ttl: 60_000 } })
   @Post('public/schools/register')
   @HttpCode(201)
-  register(@Body({ schema: registerSchoolSchema }) body: RegisterSchoolDto) {
-    return this.platform.registerSchool(body);
+  async register(@Body({ schema: registerSchoolSchema }) body: RegisterSchoolDto) {
+    return await this.platform.registerSchool(body);
   }
 
   // ──────────── Superadmin Portal ────────────
 
   @Get('superadmin/dashboard')
   @Roles('superadmin')
-  dashboard() {
-    return this.platform.dashboard();
+  async dashboard() {
+    return await this.platform.dashboard();
   }
 
   @Get('superadmin/reports')
   @Roles('superadmin')
-  reports() {
-    return this.platform.reports();
+  async reports() {
+    return await this.platform.reports();
   }
 
   @Get('superadmin/schools')
   @Roles('superadmin')
-  listSchools(@Query() query: { status?: string; city?: string; type?: string; q?: string }) {
-    return this.platform.listSchools(query);
+  async listSchools(@Query() query: { status?: string; city?: string; type?: string; q?: string }) {
+    return await this.platform.listSchools(query);
   }
 
   @Get('superadmin/schools/:id')
   @Roles('superadmin')
-  getSchool(@Param('id', ParseIntPipe) id: number) {
-    return this.platform.getSchool(id);
+  async getSchool(@Param('id', ParseIntPipe) id: number) {
+    return await this.platform.getSchool(id);
   }
 
   @Post('superadmin/schools')
   @Roles('superadmin')
-  createSchool(@CurrentUser() user: AuthUser, @Body({ schema: createSchoolSchema }) body: CreateSchoolDto) {
-    return this.platform.createSchool(user, body);
+  async createSchool(@CurrentUser() user: AuthUser, @Body({ schema: createSchoolSchema }) body: CreateSchoolDto) {
+    return await this.platform.createSchool(user, body);
   }
 
   @Put('superadmin/schools/:id')
   @Roles('superadmin')
-  updateSchool(
+  async updateSchool(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseIntPipe) id: number,
     @Body({ schema: updateSchoolSchema }) body: UpdateSchoolDto,
   ) {
-    return this.platform.updateSchool(user, id, body);
+    return await this.platform.updateSchool(user, id, body);
   }
 
   @Post('superadmin/schools/:id/approve')
   @Roles('superadmin')
   @HttpCode(200)
-  approveSchool(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
-    return this.platform.approveSchool(user, id);
+  async approveSchool(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
+    return await this.platform.approveSchool(user, id);
   }
 
   @Post('superadmin/schools/:id/reject')
   @Roles('superadmin')
   @HttpCode(200)
-  rejectSchool(
+  async rejectSchool(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseIntPipe) id: number,
     @Body({ schema: rejectSchoolSchema }) body: RejectSchoolDto,
   ) {
-    return this.platform.rejectSchool(user, id, body.reason);
+    return await this.platform.rejectSchool(user, id, body.reason);
   }
 
   @Delete('superadmin/schools/:id')
   @Roles('superadmin')
-  deleteSchool(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
-    return this.platform.deleteSchool(user, id);
+  async deleteSchool(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
+    return await this.platform.deleteSchool(user, id);
   }
 
   @Get('superadmin/inquiries')
   @Roles('superadmin')
-  listInquiries(@Query() query: { status?: string; school_id?: string; q?: string }) {
-    return this.platform.listInquiries(query);
+  async listInquiries(@Query() query: { status?: string; school_id?: string; q?: string }) {
+    return await this.platform.listInquiries(query);
   }
 
   @Put('superadmin/inquiries/:id')
   @Roles('superadmin')
-  updateInquiry(
+  async updateInquiry(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseIntPipe) id: number,
     @Body({ schema: updateInquiryStatusSchema }) body: UpdateInquiryStatusDto,
   ) {
-    return this.platform.updateInquiryStatus(user, id, body.status);
+    return await this.platform.updateInquiryStatus(user, id, body.status);
   }
 
   // ──────────── School-level Marketplace Inquiries ────────────
 
   @Get('school-inquiries')
   @Roles(MANAGEMENT, 'receptionist')
-  schoolInquiries(@CurrentUser() user: AuthUser, @Query() query: { status?: string; q?: string }) {
-    return this.platform.listSchoolInquiries(user, query);
+  async schoolInquiries(@CurrentUser() user: AuthUser, @Query() query: { status?: string; q?: string }) {
+    return await this.platform.listSchoolInquiries(user, query);
   }
 
   @Put('school-inquiries/:id')
   @Roles(MANAGEMENT, 'receptionist')
-  updateSchoolInquiry(
+  async updateSchoolInquiry(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseIntPipe) id: number,
     @Body({ schema: updateInquiryStatusSchema }) body: UpdateInquiryStatusDto,
   ) {
-    return this.platform.updateSchoolInquiryStatus(user, id, body.status);
+    return await this.platform.updateSchoolInquiryStatus(user, id, body.status);
   }
 }

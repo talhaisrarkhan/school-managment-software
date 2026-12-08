@@ -1,7 +1,7 @@
 name: CI
 
-# API and website checks: the API test suite (tenant isolation, RBAC, workflows), the website's unit tests and a
-# production build of the website.
+# API and website checks: the API test suite (tenant isolation, RBAC, workflows) on the embedded PostgreSQL and on a
+# real PostgreSQL server like production, the website's unit tests and a production build of the website.
 on:
   push:
   pull_request:
@@ -32,3 +32,26 @@ jobs:
         run: npm run build --prefix apps/web
         env:
           NEXT_TELEMETRY_DISABLED: '1'
+
+  postgres:
+    name: API tests on PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - run: npm ci --prefix apps/api --ignore-scripts --no-audit --no-fund
+      - run: npm run build --prefix apps/api
+      - name: API tests against PostgreSQL 17
+        run: npm run test:postgres --prefix apps/api
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:ci-only-password@localhost:5432/postgres

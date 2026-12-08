@@ -1,128 +1,138 @@
-import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import fs from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { appConfig } from '../config/app.config.js';
 import type { AuthUser } from '../common/roles.js';
+import { openDriver, type Driver, type Queryable } from './drivers.js';
+import { importLegacySqlite } from './legacy-import.js';
 
 /** A result row. Columns vary per query, so rows are loosely typed. */
 export type Row = Record<string, any>;
 
-function norm(v: unknown): SQLInputValue {
+function norm(v: unknown): unknown {
   if (v === undefined || v === '') return null;
   if (typeof v === 'boolean') return v ? 1 : 0;
-  return v as SQLInputValue;
+  return v;
+}
+
+const pgSqlCache = new Map<string, string>();
+
+/**
+ * The services write SQLite-style `?` placeholders; PostgreSQL wants $1, $2… Question marks inside quoted strings
+ * or identifiers are left alone.
+ */
+export function toPgPlaceholders(sql: string): string {
+  const cached = pgSqlCache.get(sql);
+  if (cached) return cached;
+  let out = '';
+  let n = 0;
+  let quote: string | null = null;
+  for (const ch of sql) {
+    if (quote) {
+      if (ch === quote) quote = null;
+      out += ch;
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+      out += ch;
+    } else out += ch === '?' ? `$${++n}` : ch;
+  }
+  if (pgSqlCache.size < 5000) pgSqlCache.set(sql, out);
+  return out;
 }
 
 /**
- * Single SQLite connection (Node's built-in driver: no native build, no DB server).
+ * PostgreSQL access for the whole API: a Neon/Postgres server when DATABASE_URL is set, otherwise an embedded
+ * Postgres (PGlite) in DATA_DIR/pgdata, so a single computer still needs no database server.
  * Every query uses bound parameters; identifiers only ever come from server-side definitions.
+ * Inside tx() every query of the same async flow runs on the transaction's own connection.
  */
-/** Columns added to existing tables after their first release (server-defined identifiers only). */
-const ADDED_COLUMNS = {
-  schools: {
-    logo_url: 'TEXT',
-    cover_image_url: 'TEXT',
-    gallery: 'TEXT',
-    source_url: 'TEXT',
-    is_claimed: 'INTEGER NOT NULL DEFAULT 1',
-  },
-};
-
 @Injectable()
-export class DatabaseService implements OnModuleDestroy {
+export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(DatabaseService.name);
-  readonly connection: DatabaseSync;
-  private depth = 0;
+  private driver!: Driver;
+  private readonly txClient = new AsyncLocalStorage<Queryable>();
 
-  constructor(@Inject(appConfig.KEY) private readonly config: ConfigType<typeof appConfig>) {
-    this.connection = new DatabaseSync(config.dbPath);
-    this.connection.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
-    this.migrate();
-  }
+  constructor(@Inject(appConfig.KEY) private readonly config: ConfigType<typeof appConfig>) {}
 
   get dataDir() {
     return this.config.dataDir;
   }
 
-  onModuleDestroy() {
-    if (this.connection.isOpen) this.connection.close();
+  /** Which database this process uses (for logs and the health check; never includes credentials). */
+  get kind() {
+    return this.driver?.kind ?? 'none';
   }
 
-  /** Create missing tables and indexes. Safe to run on every start. */
-  migrate() {
-    this.connection.exec(fs.readFileSync(path.join(import.meta.dirname, 'schema.sql'), 'utf8'));
-    this.addMissingColumns('schools', ADDED_COLUMNS.schools);
+  async onModuleInit() {
+    this.driver = await openDriver(this.config.databaseUrl, this.config.dataDir);
+    await this.migrate();
+    const imported = await importLegacySqlite(this, this.config.dataDir);
+    if (imported) this.logger.log(`Imported ${imported.rows} rows from the previous SQLite database (${imported.tables} tables).`);
   }
 
-  /** CREATE TABLE IF NOT EXISTS leaves older tables as they were: add columns introduced since. */
-  private addMissingColumns(table: string, columns: Record<string, string>) {
-    const have = new Set(this.all<{ name: string }>(`PRAGMA table_info(${table})`).map((c) => c.name));
-    for (const [name, type] of Object.entries(columns)) {
-      if (!have.has(name)) this.connection.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`);
-    }
+  async onModuleDestroy() {
+    await this.driver?.close();
   }
 
-  /** Drop every table and recreate the schema (clean reset). */
-  wipe() {
-    this.connection.exec('PRAGMA foreign_keys = OFF');
-    for (const { name } of this.all("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")) {
-      this.connection.exec(`DROP TABLE IF EXISTS "${String(name).replaceAll('"', '""')}"`);
-    }
-    this.connection.exec('PRAGMA foreign_keys = ON');
-    this.migrate();
+  /** Create missing tables, indexes and helper functions. Safe to run on every start. */
+  async migrate() {
+    await this.driver.exec(fs.readFileSync(path.join(import.meta.dirname, 'schema.sql'), 'utf8'));
+  }
+
+  /** Drop every table and recreate the schema (clean reset; used by tests and local resets). */
+  async wipe() {
+    const tables = await this.all<{ tablename: string }>("SELECT tablename FROM pg_tables WHERE schemaname = current_schema()");
+    if (tables.length) await this.driver.exec(`DROP TABLE IF EXISTS ${tables.map((t) => `"${t.tablename.replaceAll('"', '""')}"`).join(', ')} CASCADE`);
+    await this.migrate();
     this.logger.warn('Database wiped and clean schema recreated.');
   }
 
-  // Arrow properties so services can destructure them: const { all, get } = this.db;
-  all = <T = Row>(sql: string, ...params: unknown[]): T[] => this.connection.prepare(sql).all(...params.map(norm)) as T[];
-  get = <T = any>(sql: string, ...params: unknown[]): T => this.connection.prepare(sql).get(...params.map(norm)) as T;
-  run = (sql: string, ...params: unknown[]) => this.connection.prepare(sql).run(...params.map(norm));
-  /** COUNT/SUM helper: the `n` column of the first row, or 0. */
-  num = (sql: string, ...params: unknown[]): number => Number(this.get(sql, ...params)?.n ?? 0);
+  private q(): Queryable {
+    return this.txClient.getStore() ?? this.driver;
+  }
 
-  /** INSERT a row object and return the new id. Column names must come from server code, never from requests. */
-  insert = (table: string, row: Row): number => {
+  private async query(sql: string, params: unknown[]) {
+    return await this.q().query(toPgPlaceholders(sql), params.map(norm));
+  }
+
+  /** PostgreSQL-native query ($1 placeholders, values passed as they are). For bulk work such as the legacy import. */
+  rawQuery = (sql: string, params: unknown[]) => this.q().query(sql, params);
+
+  // Arrow properties so services can destructure them: const { all, get } = this.db;
+  all = async <T = Row>(sql: string, ...params: unknown[]): Promise<T[]> => (await this.query(sql, params)).rows as T[];
+  get = async <T = any>(sql: string, ...params: unknown[]): Promise<T> => (await this.query(sql, params)).rows[0] as T;
+  run = async (sql: string, ...params: unknown[]): Promise<{ changes: number }> => ({ changes: (await this.query(sql, params)).rowCount });
+  /** COUNT/SUM helper: the `n` column of the first row, or 0. */
+  num = async (sql: string, ...params: unknown[]): Promise<number> => Number((await this.get(sql, ...params))?.n ?? 0);
+
+  /** INSERT a row object and return the new id (0 for tables without one). Column names must come from server code. */
+  insert = async (table: string, row: Row): Promise<number> => {
     const cols = Object.keys(row);
-    const sql = `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`;
-    return Number(this.run(sql, ...cols.map((c) => row[c])).lastInsertRowid);
+    const sql = `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')}) RETURNING *`;
+    const created = await this.get(sql, ...cols.map((c) => row[c]));
+    return Number(created?.id ?? 0);
   };
 
   /** Run fn inside a transaction; nested calls join the outer one. */
-  tx = <T>(fn: () => T): T => {
-    if (this.depth > 0) return fn();
-    this.connection.exec('BEGIN IMMEDIATE');
-    this.depth++;
-    try {
-      const result = fn();
-      this.connection.exec('COMMIT');
-      return result;
-    } catch (err) {
-      this.connection.exec('ROLLBACK');
-      throw err;
-    } finally {
-      this.depth--;
-    }
+  tx = async <T>(fn: () => Promise<T>): Promise<T> => {
+    if (this.txClient.getStore()) return await fn();
+    return await this.driver.transaction((client) => this.txClient.run(client, fn));
   };
 
-  getSetting = (key: string, fallback: string | null = null, schoolId = 0): string => {
-    const row = this.get<{ value: string } | undefined>(
-      'SELECT value FROM school_settings WHERE school_id = ? AND key = ?',
-      schoolId,
-      key,
-    );
+  getSetting = async (key: string, fallback: string | null = null, schoolId = 0): Promise<string> => {
+    const row = await this.get<{ value: string } | undefined>('SELECT value FROM school_settings WHERE school_id = ? AND key = ?', schoolId, key);
     return (row ? row.value : fallback) as string;
   };
 
-  allSettings = (schoolId = 0): Record<string, string> =>
+  allSettings = async (schoolId = 0): Promise<Record<string, string>> =>
     Object.fromEntries(
-      this.all<{ key: string; value: string }>('SELECT key, value FROM school_settings WHERE school_id = ?', schoolId)
-        .map((r) => [r.key, r.value]),
+      (await this.all<{ key: string; value: string }>('SELECT key, value FROM school_settings WHERE school_id = ?', schoolId)).map((r) => [r.key, r.value]),
     );
 
-  setSetting = (key: string, value: unknown, schoolId = 0) => {
-    this.run(
+  setSetting = async (key: string, value: unknown, schoolId = 0) => {
+    await this.run(
       'INSERT INTO school_settings (school_id, key, value) VALUES (?, ?, ?) ON CONFLICT(school_id, key) DO UPDATE SET value = excluded.value',
       schoolId,
       key,
@@ -131,14 +141,14 @@ export class DatabaseService implements OnModuleDestroy {
   };
 
   /** Append to the audit log. Every change in the system goes through here. */
-  audit = (
+  audit = async (
     user: Pick<AuthUser, 'id' | 'username' | 'school_id'> | null | undefined,
     action: string,
     entity?: string | null,
     entityId?: number | null,
     details?: unknown,
   ) => {
-    this.run(
+    await this.run(
       'INSERT INTO audit_log (school_id, user_id, username, action, entity, entity_id, details) VALUES (?, ?, ?, ?, ?, ?, ?)',
       user?.school_id ?? null,
       user?.id ?? null,
@@ -150,8 +160,17 @@ export class DatabaseService implements OnModuleDestroy {
     );
   };
 
-  /** Write a consistent copy of the database to `file` (online backup). */
-  backupTo(file: string) {
-    this.connection.exec(`VACUUM INTO '${file.replaceAll("'", "''")}'`);
+  /** Every table of the schema with all its rows, in creation order (used by the superadmin backup). */
+  async dumpAll(): Promise<Record<string, Row[]>> {
+    const tables = await this.all<{ name: string }>(
+      `SELECT c.relname AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE c.relkind = 'r' AND n.nspname = current_schema() ORDER BY c.oid`,
+    );
+    return await this.tx(async () => {
+      await this.run('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY'); // one consistent snapshot
+      const out: Record<string, Row[]> = {};
+      for (const { name } of tables) out[name] = await this.all(`SELECT * FROM "${name.replaceAll('"', '""')}" ORDER BY 1`);
+      return out;
+    });
   }
 }

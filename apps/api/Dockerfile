@@ -1,4 +1,4 @@
-# Production image for the Taleem360 API (NestJS + node:sqlite).
+# Production image for the Taleem360 API (NestJS + PostgreSQL via DATABASE_URL).
 # Runs as root because Railway mounts the /data volume as root.
 FROM node:24-slim AS build
 WORKDIR /app

@@ -15,18 +15,18 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('login')
   @HttpCode(200)
-  login(@Body({ schema: loginSchema }) body: LoginDto, @Ip() ip: string) {
-    return this.auth.login(body, ip);
+  async login(@Body({ schema: loginSchema }) body: LoginDto, @Ip() ip: string) {
+    return await this.auth.login(body, ip);
   }
 
   @Get('me')
-  me(@CurrentUser() user: AuthUser) {
-    return this.auth.me(user);
+  async me(@CurrentUser() user: AuthUser) {
+    return await this.auth.me(user);
   }
 
   @Post('change-password')
   @HttpCode(200)
-  changePassword(@CurrentUser() user: AuthUser, @Body({ schema: changePasswordSchema }) body: ChangePasswordDto) {
-    return this.auth.changePassword(user, body);
+  async changePassword(@CurrentUser() user: AuthUser, @Body({ schema: changePasswordSchema }) body: ChangePasswordDto) {
+    return await this.auth.changePassword(user, body);
   }
 }

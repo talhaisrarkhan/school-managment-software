@@ -18,43 +18,43 @@ export class PayrollController {
   @Post('payroll/generate')
   @Roles(CASHIERS)
   @HttpCode(200)
-  generate(@CurrentUser() user: AuthUser, @Body() body: { month?: string }) {
-    return this.payroll.generate(body?.month, user);
+  async generate(@CurrentUser() user: AuthUser, @Body() body: { month?: string }) {
+    return await this.payroll.generate(body?.month, user);
   }
 
   @Get('payroll')
   @Roles(FINANCE)
-  list(@CurrentUser() user: AuthUser, @Query('month') month?: string) {
-    return this.payroll.list(user, month);
+  async list(@CurrentUser() user: AuthUser, @Query('month') month?: string) {
+    return await this.payroll.list(user, month);
   }
 
   @Put('payroll/:id')
   @Roles(CASHIERS)
-  update(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body() body: Row) {
-    return this.payroll.update(user, id, body || {});
+  async update(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body() body: Row) {
+    return await this.payroll.update(user, id, body || {});
   }
 
   @Post('payroll/pay-all')
   @Roles(CASHIERS)
   @HttpCode(200)
-  payAll(@CurrentUser() user: AuthUser, @Body({ schema: payAllSchema }) body: z.infer<typeof payAllSchema>) {
-    return this.payroll.payAll(user, body.month, body.method);
+  async payAll(@CurrentUser() user: AuthUser, @Body({ schema: payAllSchema }) body: z.infer<typeof payAllSchema>) {
+    return await this.payroll.payAll(user, body.month, body.method);
   }
 
   @Post('payroll/:id/pay')
   @Roles(CASHIERS)
   @HttpCode(200)
-  pay(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body({ schema: paySchema }) body: z.infer<typeof paySchema>) {
-    return this.payroll.pay(user, id, body.method, body.paid_on);
+  async pay(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body({ schema: paySchema }) body: z.infer<typeof paySchema>) {
+    return await this.payroll.pay(user, id, body.method, body.paid_on);
   }
 
   @Get('payroll/:id/slip')
-  slip(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
-    return this.payroll.slip(user, id);
+  async slip(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
+    return await this.payroll.slip(user, id);
   }
 
   @Get('me/payslips')
-  myPayslips(@CurrentUser() user: AuthUser) {
-    return this.payroll.myPayslips(user);
+  async myPayslips(@CurrentUser() user: AuthUser) {
+    return await this.payroll.myPayslips(user);
   }
 }

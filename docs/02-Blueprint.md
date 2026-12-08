@@ -102,7 +102,7 @@ Permissions are enforced by the API on every request:
 | Session April–March, 6-day week | Session dates and timetable days Mon–Sat are configurable |
 | Urdu | School name in Nastaliq on the letterhead and print documents; SMS counter handles Urdu (UCS-2) |
 
-## 5. Data model (SQLite, 42 tables)
+## 5. Data model (PostgreSQL, 45 tables)
 
 ```
 settings ─ grading_scales ─ academic_sessions
@@ -138,8 +138,8 @@ expenses, income, certificates, users (→ staff | student | parent), audit_log
 │    exams, payroll, portal, reports   │
 │  • serves the built web app (SPA)    │
 └───────────────┬─────────────────────┘
-                │ node:sqlite (no native build)
-        server/data/taleem360.db (+ backups/)
+                │ pg pool (DATABASE_URL) or embedded PGlite
+        PostgreSQL: Neon in production
 ```
 
 - **Auth.** bcrypt password hashes and 12-hour JWTs. Failed logins lock the account temporarily. No cookies are used, so CORS can allow the native app origins safely.

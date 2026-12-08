@@ -10,7 +10,7 @@ export class ReportsController {
 
   @Get('overview')
   @Roles(MANAGEMENT, 'accountant')
-  overview(@CurrentUser() user: AuthUser) {
-    return this.reports.overview(user);
+  async overview(@CurrentUser() user: AuthUser) {
+    return await this.reports.overview(user);
   }
 }

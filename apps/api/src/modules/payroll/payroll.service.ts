@@ -32,58 +32,58 @@ function compute(p: Row) {
 export class PayrollService {
   constructor(private readonly db: DatabaseService, private readonly access: AccessService) {}
 
-  private taxSlabs(schoolId: number): TaxSlab[] {
+  private async taxSlabs(schoolId: number): Promise<TaxSlab[]> {
     try {
-      const parsed = JSON.parse(this.db.getSetting('income_tax_slabs', '[]', schoolId));
+      const parsed = JSON.parse(await this.db.getSetting('income_tax_slabs', '[]', schoolId));
       if (Array.isArray(parsed) && parsed.length) return parsed;
     } catch { /* fall back to the default slabs */ }
     return DEFAULT_SLABS;
   }
 
-  monthlyIncomeTax(monthlyTaxable: number, schoolId: number) {
+  async monthlyIncomeTax(monthlyTaxable: number, schoolId: number) {
     const annual = monthlyTaxable * 12;
     let lower = 0;
-    for (const s of this.taxSlabs(schoolId)) {
+    for (const s of await this.taxSlabs(schoolId)) {
       if (s.upto == null || annual <= s.upto) return round((s.fixed + (annual - lower) * s.rate) / 12);
       lower = s.upto;
     }
     return 0;
   }
 
-  generate(month: unknown, user: AuthUser) {
+  async generate(month: unknown, user: AuthUser) {
     const sid = this.access.schoolId(user);
     if (!isMonth(month)) throw bad('Choose the salary month.');
-    const eobi = Number(this.db.getSetting('eobi_employee_share', '400', sid)) || 0;
-    const staff = this.db.all("SELECT * FROM staff WHERE school_id = ? AND status IN ('Active','On Leave')", sid);
-    return this.db.tx(() => {
+    const eobi = Number(await this.db.getSetting('eobi_employee_share', '400', sid)) || 0;
+    const staff = await this.db.all("SELECT * FROM staff WHERE school_id = ? AND status IN ('Active','On Leave')", sid);
+    return await this.db.tx(async () => {
       let created = 0; let skipped = 0;
       for (const s of staff) {
-        if (this.db.get('SELECT 1 FROM payroll WHERE staff_id = ? AND month = ?', s.id, month)) { skipped++; continue; }
-        const absentDays = this.db.num("SELECT COUNT(*) n FROM staff_attendance WHERE staff_id = ? AND school_id = ? AND substr(date,1,7) = ? AND status = 'A'", s.id, sid, month);
+        if (await this.db.get('SELECT 1 FROM payroll WHERE staff_id = ? AND month = ?', s.id, month)) { skipped++; continue; }
+        const absentDays = await this.db.num("SELECT COUNT(*) n FROM staff_attendance WHERE staff_id = ? AND school_id = ? AND substr(date,1,7) = ? AND status = 'A'", s.id, sid, month);
         const allowances = round(s.house_rent + s.medical + s.conveyance);
         const p = {
           basic: s.basic_salary, allowances, bonus: 0, absent_days: absentDays, absent_deduction: round((s.basic_salary / 30) * absentDays),
-          eobi: s.eobi_no ? eobi : 0, income_tax: this.monthlyIncomeTax(s.basic_salary + allowances, sid), advance: 0,
+          eobi: s.eobi_no ? eobi : 0, income_tax: await this.monthlyIncomeTax(s.basic_salary + allowances, sid), advance: 0,
         };
-        this.db.insert('payroll', { school_id: sid, staff_id: s.id, month, ...p, ...compute(p) });
+        await this.db.insert('payroll', { school_id: sid, staff_id: s.id, month, ...p, ...compute(p) });
         created++;
       }
-      this.db.audit(user, 'generate-payroll', 'payroll', null, { month, created });
+      await this.db.audit(user, 'generate-payroll', 'payroll', null, { month, created });
       return { created, skipped };
     });
   }
 
-  list(user: AuthUser, monthInput: unknown) {
+  async list(user: AuthUser, monthInput: unknown) {
     const sid = this.access.schoolId(user);
     const month = isMonth(monthInput) ? monthInput : today().slice(0, 7);
-    const rows = this.db.all(`${LIST_SQL} WHERE p.school_id = ? AND p.month = ? ORDER BY s.staff_type, s.name`, sid, month);
+    const rows = await this.db.all(`${LIST_SQL} WHERE p.school_id = ? AND p.month = ? ORDER BY s.staff_type, s.name`, sid, month);
     const totals = rows.reduce((a, r) => ({ gross: a.gross + r.gross, net: a.net + r.net, paid: a.paid + (r.status === 'Paid' ? r.net : 0) }), { gross: 0, net: 0, paid: 0 });
     return { month, rows, totals };
   }
 
-  update(user: AuthUser, id: number, body: Row) {
+  async update(user: AuthUser, id: number, body: Row) {
     const sid = this.access.schoolId(user);
-    const p = this.db.get('SELECT * FROM payroll WHERE id = ? AND school_id = ?', id, sid);
+    const p = await this.db.get('SELECT * FROM payroll WHERE id = ? AND school_id = ?', id, sid);
     if (!p) throw notFound();
     if (p.status === 'Paid') throw bad('This salary is already paid and cannot be edited.');
     const next = { ...p };
@@ -96,59 +96,59 @@ export class PayrollService {
     }
     const { gross, net } = compute(next);
     if (net < 0) throw bad('Deductions are more than the gross salary.');
-    this.db.run('UPDATE payroll SET allowances = ?, bonus = ?, advance = ?, income_tax = ?, eobi = ?, absent_deduction = ?, gross = ?, net = ? WHERE id = ? AND school_id = ?',
+    await this.db.run('UPDATE payroll SET allowances = ?, bonus = ?, advance = ?, income_tax = ?, eobi = ?, absent_deduction = ?, gross = ?, net = ? WHERE id = ? AND school_id = ?',
       next.allowances, next.bonus, next.advance, next.income_tax, next.eobi, next.absent_deduction, gross, net, id, sid);
-    this.db.audit(user, 'update', 'payroll', id);
-    return this.db.get(`${LIST_SQL} WHERE p.id = ? AND p.school_id = ?`, id, sid);
+    await this.db.audit(user, 'update', 'payroll', id);
+    return await this.db.get(`${LIST_SQL} WHERE p.id = ? AND p.school_id = ?`, id, sid);
   }
 
-  paySalary(p: Row, method: string, date: string, user: AuthUser, schoolId: number) {
-    this.db.run("UPDATE payroll SET status = 'Paid', paid_on = ?, method = ? WHERE id = ? AND school_id = ?", date, method, p.id, schoolId);
+  async paySalary(p: Row, method: string, date: string, user: AuthUser, schoolId: number) {
+    await this.db.run("UPDATE payroll SET status = 'Paid', paid_on = ?, method = ? WHERE id = ? AND school_id = ?", date, method, p.id, schoolId);
     // A zero net salary (no basic salary set, or fully deducted) is marked paid but books no expense.
     if (!(Number(p.net) > 0)) return;
-    const s = this.db.get('SELECT name, employee_no FROM staff WHERE id = ? AND school_id = ?', p.staff_id, schoolId);
-    this.db.insert('expenses', {
+    const s = await this.db.get('SELECT name, employee_no FROM staff WHERE id = ? AND school_id = ?', p.staff_id, schoolId);
+    await this.db.insert('expenses', {
       school_id: schoolId, voucher_no: `SAL-${p.month}-${s.employee_no}`, date, category: 'Salaries', description: `Salary ${p.month}`,
       amount: p.net, paid_to: s.name, method, created_by: user.id,
     });
   }
 
-  pay(user: AuthUser, id: number, method = 'Bank Deposit', date = today()) {
+  async pay(user: AuthUser, id: number, method = 'Bank Deposit', date = today()) {
     const sid = this.access.schoolId(user);
     if (!isDate(date)) throw bad('Invalid date.');
-    this.db.tx(() => {
-      const p = this.db.get('SELECT * FROM payroll WHERE id = ? AND school_id = ?', id, sid);
+    await this.db.tx(async () => {
+      const p = await this.db.get('SELECT * FROM payroll WHERE id = ? AND school_id = ?', id, sid);
       if (!p) throw notFound();
       if (p.status === 'Paid') throw bad('Already paid.');
-      this.paySalary(p, method, date, user, sid);
-      this.db.audit(user, 'pay-salary', 'payroll', id);
+      await this.paySalary(p, method, date, user, sid);
+      await this.db.audit(user, 'pay-salary', 'payroll', id);
     });
-    return this.db.get(`${LIST_SQL} WHERE p.id = ? AND p.school_id = ?`, id, sid);
+    return await this.db.get(`${LIST_SQL} WHERE p.id = ? AND p.school_id = ?`, id, sid);
   }
 
-  payAll(user: AuthUser, month: unknown, method = 'Bank Deposit') {
+  async payAll(user: AuthUser, month: unknown, method = 'Bank Deposit') {
     const sid = this.access.schoolId(user);
     if (!isMonth(month)) throw bad('Choose the month.');
-    const paid = this.db.tx(() => {
-      const rows = this.db.all("SELECT * FROM payroll WHERE school_id = ? AND month = ? AND status = 'Unpaid'", sid, month);
-      for (const p of rows) this.paySalary(p, method, today(), user, sid);
-      this.db.audit(user, 'pay-all-salaries', 'payroll', null, { month, count: rows.length });
+    const paid = await this.db.tx(async () => {
+      const rows = await this.db.all("SELECT * FROM payroll WHERE school_id = ? AND month = ? AND status = 'Unpaid'", sid, month);
+      for (const p of rows) await this.paySalary(p, method, today(), user, sid);
+      await this.db.audit(user, 'pay-all-salaries', 'payroll', null, { month, count: rows.length });
       return rows.length;
     });
     return { paid };
   }
 
-  slip(user: AuthUser, id: number) {
+  async slip(user: AuthUser, id: number) {
     const sid = this.access.schoolId(user);
-    const p = this.db.get(`${LIST_SQL} WHERE p.id = ? AND p.school_id = ?`, id, sid);
+    const p = await this.db.get(`${LIST_SQL} WHERE p.id = ? AND p.school_id = ?`, id, sid);
     if (!p) throw notFound();
     if (!FINANCE.includes(user.role) && user.staff_id !== p.staff_id) throw forbidden();
-    return { slip: p, school: this.access.schoolInfo(sid) };
+    return { slip: p, school: await this.access.schoolInfo(sid) };
   }
 
-  myPayslips(user: AuthUser) {
+  async myPayslips(user: AuthUser) {
     const sid = this.access.schoolId(user);
     if (!user.staff_id) return { rows: [] };
-    return { rows: this.db.all(`${LIST_SQL} WHERE p.staff_id = ? AND p.school_id = ? ORDER BY p.month DESC LIMIT 24`, user.staff_id, sid) };
+    return { rows: await this.db.all(`${LIST_SQL} WHERE p.staff_id = ? AND p.school_id = ? ORDER BY p.month DESC LIMIT 24`, user.staff_id, sid) };
   }
 }

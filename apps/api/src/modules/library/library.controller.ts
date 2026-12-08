@@ -12,13 +12,13 @@ export class LibraryController {
 
   @Post('issue')
   @HttpCode(201)
-  issue(@CurrentUser() user: AuthUser, @Body() body: Row) {
-    return this.library.issue(user, body || {});
+  async issue(@CurrentUser() user: AuthUser, @Body() body: Row) {
+    return await this.library.issue(user, body || {});
   }
 
   @Post('return/:id')
   @HttpCode(200)
-  returnBook(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body() body: { lost?: unknown }) {
-    return this.library.returnBook(user, id, !!body?.lost);
+  async returnBook(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body() body: { lost?: unknown }) {
+    return await this.library.returnBook(user, id, !!body?.lost);
   }
 }

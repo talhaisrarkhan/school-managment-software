@@ -29,14 +29,22 @@ export class HttpExceptionFilter implements ExceptionFilter {
       return send(status, Array.isArray(message) ? message.join(', ') : String(message), body?.details);
     }
 
-    const msg = String(err?.message || '');
-    const unique = msg.match(/UNIQUE constraint failed: (\w+)\.(\w+)/);
-    if (unique) {
-      const field = unique[2];
-      return send(HttpStatus.CONFLICT, `A record with this ${field.replaceAll('_', ' ')} already exists.`, { [field]: 'Already in use' });
+    // PostgreSQL error codes (https://www.postgresql.org/docs/current/errcodes-appendix.html)
+    switch (err?.code) {
+      case '23505': { // unique_violation; detail: Key (school_id, name)=(3, Class 1) already exists.
+        const cols = String(err.detail || '').match(/Key \(([^)]+)\)=/)?.[1].split(',').map((c) => c.trim().replace(/^lower\((.*)\)$/i, '$1')) || [];
+        const field = cols.filter((c) => c !== 'school_id').pop() || cols.pop() || 'value';
+        return send(HttpStatus.CONFLICT, `A record with this ${field.replaceAll('_', ' ')} already exists.`, { [field]: 'Already in use' });
+      }
+      case '23503': return send(HttpStatus.CONFLICT, 'This record is linked to other records and cannot be changed this way.');
+      case '23514': return send(HttpStatus.BAD_REQUEST, 'One of the values is not allowed.');
+      case '23502': {
+        const field = String(err.column || 'value');
+        return send(HttpStatus.BAD_REQUEST, `${field.replaceAll('_', ' ')} is required.`, { [field]: 'Required' });
+      }
+      case '22P02': case '22003': case '22007': case '22008': case '22001':
+        return send(HttpStatus.BAD_REQUEST, 'One of the values is not valid.');
     }
-    if (msg.includes('FOREIGN KEY constraint failed')) return send(HttpStatus.CONFLICT, 'This record is linked to other records and cannot be changed this way.');
-    if (msg.includes('CHECK constraint failed')) return send(HttpStatus.BAD_REQUEST, 'One of the values is not allowed.');
 
     this.logger.error(err?.stack || err);
     return send(HttpStatus.INTERNAL_SERVER_ERROR, 'Something went wrong on the server. Please try again.');

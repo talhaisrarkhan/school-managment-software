@@ -1,10 +1,9 @@
-# Render Blueprint – the Taleem360 API (NestJS + SQLite) as one Docker web service. The website is on Vercel,
-# which forwards /api/* here (apps/web/next.config.mjs, API_URL).
+# Render Blueprint – the Taleem360 API (NestJS) as one Docker web service. The website is on Vercel, which forwards
+# /api/* here (apps/web/next.config.mjs, API_URL). All data lives in PostgreSQL (Neon), given as DATABASE_URL, so the
+# free plan's temporary disk holds nothing that matters.
 #
-# FREE PLAN: no persistent disk. DATA_DIR is wiped whenever the service sleeps (~15 min without visitors) or
-# redeploys, UNLESS BLOB_READ_WRITE_TOKEN is set: then the API keeps a copy of DATA_DIR in a private Vercel Blob
-# store and restores it at start (apps/api/src/common/cloud-backup.ts).
-# For real data switch to   plan: starter   and add   disk: { name: ilmora-data, mountPath: /data, sizeGB: 5 }
+# First start on an empty PostgreSQL database: the API copies the former SQLite data across once, from the private
+# Vercel Blob copy (BLOB_READ_WRITE_TOKEN). After that the token is no longer needed and can be removed.
 services:
   - type: web
     name: ilmora-api
@@ -21,6 +20,9 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # PostgreSQL connection string (Neon: the pooled one, ends in ?sslmode=require). Required.
+      - key: DATABASE_URL
+        sync: false
       - key: DATA_DIR
         value: /data
       # Vercel (website) → Render: two proxy hops add X-Forwarded-For, so rate limits see each visitor's address.
@@ -38,6 +40,6 @@ services:
         value: superadmin
       - key: BOOTSTRAP_SUPERADMIN_PASSWORD
         sync: false
-      # PRIVATE Vercel Blob store's read-write token: keeps schools and their data across restarts on the free plan.
+      # PRIVATE Vercel Blob store's read-write token: only read once, to move the former SQLite data into PostgreSQL.
       - key: BLOB_READ_WRITE_TOKEN
         sync: false

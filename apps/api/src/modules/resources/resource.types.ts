@@ -23,6 +23,10 @@ export interface FieldDef {
   optionFilter?: Record<string, string>;
 }
 
+export type ScopeRule = { where: string; params?: unknown[] } | null;
+type AfterSave = [string, ...unknown[]][] | undefined;
+
+// Hooks may query the database, so each one may return a promise; callers always await them.
 export interface ResourceDef {
   key: string;
   table: string;
@@ -42,10 +46,10 @@ export interface ResourceDef {
   /** Extra columns the server writes that are not form fields. */
   hiddenCols?: string[];
   /** Row-level filter for this user, e.g. a teacher only sees own sections. */
-  scope?: (user: AuthUser) => { where: string; params?: unknown[] } | null;
-  validate?: (row: Row) => void;
-  beforeSave?: (row: Row, user: AuthUser, existing: Row | null) => void;
-  beforeDelete?: (existing: Row, user: AuthUser) => void;
+  scope?: (user: AuthUser) => Promise<ScopeRule> | ScopeRule;
+  validate?: (row: Row) => Promise<void> | void;
+  beforeSave?: (row: Row, user: AuthUser, existing: Row | null) => Promise<void> | void;
+  beforeDelete?: (existing: Row, user: AuthUser) => Promise<void> | void;
   /** Follow-up statements to run in the same transaction: [sql, ...params]. */
-  afterSave?: (row: Row, user: AuthUser) => [string, ...unknown[]][] | undefined;
+  afterSave?: (row: Row, user: AuthUser) => Promise<AfterSave> | AfterSave;
 }

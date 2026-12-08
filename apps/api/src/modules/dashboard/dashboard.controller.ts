@@ -8,7 +8,7 @@ export class DashboardController {
   constructor(private readonly dashboard: DashboardService) {}
 
   @Get()
-  get(@CurrentUser() user: AuthUser) {
-    return this.dashboard.forUser(user);
+  async get(@CurrentUser() user: AuthUser) {
+    return await this.dashboard.forUser(user);
   }
 }

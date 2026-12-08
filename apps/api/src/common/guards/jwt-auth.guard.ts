@@ -15,7 +15,7 @@ import type { AuthUser } from '../roles.js';
 export class JwtAuthGuard implements CanActivate {
   constructor(private readonly reflector: Reflector, private readonly jwt: JwtService, private readonly db: DatabaseService) {}
 
-  canActivate(ctx: ExecutionContext): boolean {
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [ctx.getHandler(), ctx.getClass()]);
     if (isPublic) return true;
 
@@ -32,7 +32,7 @@ export class JwtAuthGuard implements CanActivate {
     }
     // The tenant comes from the stored user row, never from the request. A school that is no longer
     // approved (suspended, rejected, deleted) loses access immediately, not when the token expires.
-    const user = this.db.get(
+    const user = await this.db.get(
       `SELECT u.*, s.status AS school_status FROM users u LEFT JOIN schools s ON s.id = u.school_id WHERE u.id = ?`,
       payload.sub,
     );

@@ -16,7 +16,7 @@ export class HealthController {
 
   /** Public platform identity for the sign-in page (never leaks tenant operational data). */
   @Get('public/school')
-  school() {
-    return this.access.schoolInfo(null);
+  async school() {
+    return await this.access.schoolInfo(null);
   }
 }

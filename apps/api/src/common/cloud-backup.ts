@@ -1,10 +1,9 @@
 /**
- * Cloud copy of DATA_DIR (ilmora.db and the signing secret) in a PRIVATE Vercel Blob store.
+ * The cloud copy of the former SQLite data (ilmora.db and the signing secret) in a PRIVATE Vercel Blob store.
  *
- * For hosts whose disk is wiped on every restart (Render free plan). With BLOB_READ_WRITE_TOKEN set:
- *   - start-up, empty disk → restoreFromCloud() downloads the last copy before the database is opened
- *   - while running         → a copy is uploaded when the data changed, at most every CLOUD_BACKUP_INTERVAL_SECONDS (default 120)
- *   - SIGTERM (sleep/deploy) → flushCloudBackup() uploads the final state before the process exits
+ * Before the move to PostgreSQL the API uploaded DATA_DIR there while running (Render free plan, no disk). It is now
+ * only read: when the PostgreSQL database is still empty, restoreFromCloud() brings the last copy back so
+ * legacy-import.ts can move its data across once. Nothing is uploaded any more; the old copy is left untouched.
  *
  * The copy is one gzip file: a consistent database snapshot (VACUUM INTO) plus the other files in DATA_DIR.
  */
@@ -19,12 +18,10 @@ const MAGIC = Buffer.from('ILMORA-DATA-1\n', 'latin1');
 const SQLITE_HEADER = 'SQLite format 3\u0000';
 const TMP_DIR = '.cloud-tmp';
 const DB_FILE = 'ilmora.db';
-const CHECK_EVERY_MS = 15_000;
 
 const logger = new Logger('CloudBackup');
 const token = process.env.BLOB_READ_WRITE_TOKEN || '';
 const pathname = process.env.CLOUD_BACKUP_PATH || 'ilmora/data.bin';
-const minIntervalMs = Math.max(30, Number(process.env.CLOUD_BACKUP_INTERVAL_SECONDS) || 120) * 1000;
 const dataDir = resolveDataDir();
 const blob = () => import('@vercel/blob');
 
@@ -45,21 +42,7 @@ function listFiles(dir = dataDir, rel = ''): string[] {
   return out.sort();
 }
 
-/** Cheap change detector: names, sizes and modification times (WAL files included; they change on every write). */
-function signature(): string {
-  const parts: string[] = [];
-  for (const r of listFiles()) {
-    for (const f of [r, `${r}-wal`]) {
-      try {
-        const s = fs.statSync(path.join(dataDir, f));
-        parts.push(`${f}:${s.size}:${s.mtimeMs}`);
-      } catch { /* no WAL file */ }
-    }
-  }
-  return parts.join('|');
-}
-
-/** Synchronous, so no database write can land half-way (all database access in this process is synchronous). */
+/** Builds a copy in the cloud format from DATA_DIR (kept for tests and for moving data by hand). */
 export function buildArchive(): { data: Buffer; files: number } {
   const tmpDir = path.join(dataDir, TMP_DIR);
   fs.mkdirSync(tmpDir, { recursive: true });
@@ -125,8 +108,8 @@ export function extractArchive(gz: Buffer, target = dataDir): number {
 }
 
 /**
- * Empty disk + token → download the last copy. Any failure other than "no copy yet" stops the start:
- * an empty system must never start and then upload itself over the real data.
+ * Empty disk + token → download the last copy. Any failure other than "no copy yet" stops the start, so an
+ * empty PostgreSQL database never starts taking new data while the old data could not be brought across.
  */
 export async function restoreFromCloud(): Promise<void> {
   if (!cloudBackupEnabled) return;
@@ -151,56 +134,4 @@ export async function restoreFromCloud(): Promise<void> {
     logger.error(`Restore FAILED (${(err as Error).message}). Not starting with empty data; fix BLOB_READ_WRITE_TOKEN or the store and deploy again.`);
     process.exit(1);
   }
-}
-
-let lastSig = '';
-let lastUpload = 0;
-let urgent = false;
-let running: Promise<void> | null = null;
-let timer: NodeJS.Timeout | null = null;
-
-async function upload(force: boolean): Promise<void> {
-  const sig = signature();
-  if (sig === lastSig) return;
-  if (!force && !urgent && Date.now() - lastUpload < minIntervalMs) return;
-  urgent = false;
-  const { data, files } = buildArchive();
-  const { put } = await blob();
-  await put(pathname, data, {
-    access: 'private', token, allowOverwrite: true, addRandomSuffix: false,
-    contentType: 'application/octet-stream', multipart: data.length > 20e6,
-  });
-  lastSig = sig;
-  lastUpload = Date.now();
-  logger.log(`Uploaded ${files} files (${(data.length / 1e6).toFixed(2)} MB)`);
-}
-
-function runOnce(force = false): Promise<void> {
-  running ??= upload(force)
-    .catch((err) => {
-      urgent = true;
-      logger.error(`Upload failed: ${(err as Error).message}`);
-    })
-    .finally(() => {
-      running = null;
-    });
-  return running;
-}
-
-/** Start the periodic check once the app is up, so the first copy holds the restored or bootstrapped data. */
-export function startCloudBackup(): void {
-  if (!cloudBackupEnabled || timer) return;
-  urgent = true;
-  timer = setInterval(() => void runOnce(), CHECK_EVERY_MS);
-  timer.unref();
-  logger.log(`On (private Vercel Blob ${pathname}, changes uploaded at most every ${minIntervalMs / 1000} s)`);
-}
-
-/** Final upload before the process exits (sleep, deploy). Waits for an upload already in progress first. */
-export async function flushCloudBackup(): Promise<void> {
-  if (!cloudBackupEnabled) return;
-  if (timer) clearInterval(timer);
-  timer = null;
-  if (running) await running;
-  await runOnce(true);
 }

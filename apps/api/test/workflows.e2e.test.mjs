@@ -157,8 +157,9 @@ describe('every management module', () => {
   });
 });
 
+const W = {}; // ids and logins made by the school A workflows, reused by later checks
+
 describe('school A workflows', () => {
-  const W = {};
 
   test('admission creates student and parent logins', async () => {
     const sectionId = created.A.sections;
@@ -331,6 +332,44 @@ describe('dashboards and reports', () => {
       const r = await call('GET', url, { token: T.A });
       assert.equal(r.status, 200, `${url}: ${JSON.stringify(r.body).slice(0, 160)}`);
     }
+  });
+
+  test('every read endpoint answers without a server error, for every role', async () => {
+    const tokens = { admin: T.A, parent: T.parentA, student: await login(W.studentLogin.username, W.studentLogin.password) };
+    for (const role of ['teacher', 'accountant', 'receptionist', 'librarian', 'principal']) {
+      const username = `smoke.${role}.${digits(5)}`;
+      const r = await call('POST', '/api/r/users', { token: T.A, body: { username, password: 'Smoke-Pass#1', role, full_name: `Smoke ${role}`, staff_id: created.A.staff, active: true } });
+      assert.equal(r.status, 201, `${role} login: ${JSON.stringify(r.body).slice(0, 160)}`);
+      tokens[role] = await login(username, 'Smoke-Pass#1');
+    }
+    const sec = created.A.sections; const exam = created.A.exams; const sid = W.studentId;
+    const metaAll = (await call('GET', '/api/meta', { token: T.A })).body.resources;
+    const urls = [
+      '/api/auth/me', '/api/dashboard', '/api/reports/overview', '/api/settings', '/api/notices/feed', '/api/meta',
+      '/api/leaves/mine', '/api/leaves/all', '/api/complaints/mine', '/api/me/payslips', '/api/me/timetable', `/api/me/attendance?month=${MONTH}`,
+      `/api/fees/invoices?month=${MONTH}`, `/api/fees/invoices/${W.invoiceId}`, '/api/fees/defaulters', '/api/fees/collection', '/api/fees/summary',
+      `/api/fees/generate/preview?month=${MONTH}`, `/api/payroll?month=${MONTH}`, '/api/school-inquiries',
+      ...['all', 'parents', 'defaulters', 'staff', 'teachers', 'class', 'section', 'custom'].map((a) => `/api/sms/preview?audience=${a}&class_id=${created.A.classes}&section_id=${sec}&phones=03001234567`),
+      `/api/attendance/sheet?section_id=${sec}&date=${TODAY}`, `/api/attendance/report?section_id=${sec}&month=${MONTH}`, `/api/attendance/staff?date=${TODAY}`,
+      `/api/marks/subjects?section_id=${sec}`, `/api/marks/sheet?exam_id=${exam}&section_id=${sec}&subject_id=${created.A.subjects}`,
+      `/api/results?exam_id=${exam}&section_id=${sec}`, `/api/results/card?exam_id=${exam}&student_id=${sid}`, '/api/results/sections',
+      `/api/students/cards?section_id=${sec}&exam_id=${exam}`, `/api/students/${sid}/profile`,
+      '/api/portal/children', ...['overview', 'attendance', 'timetable', 'homework', 'results', 'fees', 'library', 'exams'].map((p) => `/api/portal/${sid}/${p}`),
+      ...Object.keys(metaAll).flatMap((k) => [`/api/r/${k}?q=a&sort=id&dir=desc`, `/api/options/${k}?q=a`]),
+      ...(W.receiptNo ? [`/api/fees/receipt/${W.receiptNo}`] : []),
+    ];
+    const failures = [];
+    for (const [role, token] of Object.entries(tokens)) {
+      for (const url of urls) {
+        const r = await call('GET', url, { token });
+        if (r.status >= 500) failures.push(`${role} ${url}: ${JSON.stringify(r.body).slice(0, 120)}`);
+      }
+    }
+    for (const url of ['/api/superadmin/dashboard', '/api/superadmin/reports', '/api/superadmin/schools', '/api/superadmin/inquiries', '/api/public/marketplace?q=a&city=Lahore', '/api/public/school']) {
+      const r = await call('GET', url, { token: T.root });
+      if (r.status >= 500) failures.push(`superadmin ${url}`);
+    }
+    assert.deepEqual(failures, []);
   });
 
   test('superadmin analytics count both schools', async () => {

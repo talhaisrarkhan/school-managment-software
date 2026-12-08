@@ -15,33 +15,33 @@ export class ResourcesController {
   }
 
   @Get('options/:res')
-  options(@CurrentUser() user: AuthUser, @Param('res') res: string, @Query() query: Record<string, string>) {
-    return this.resources.options(user, res, query);
+  async options(@CurrentUser() user: AuthUser, @Param('res') res: string, @Query() query: Record<string, string>) {
+    return await this.resources.options(user, res, query);
   }
 
   @Get('r/:res')
-  list(@CurrentUser() user: AuthUser, @Param('res') res: string, @Query() query: Record<string, string>) {
-    return this.resources.list(user, res, query);
+  async list(@CurrentUser() user: AuthUser, @Param('res') res: string, @Query() query: Record<string, string>) {
+    return await this.resources.list(user, res, query);
   }
 
   @Get('r/:res/:id')
-  findOne(@CurrentUser() user: AuthUser, @Param('res') res: string, @Param('id', ParseIntPipe) id: number) {
-    return this.resources.findOne(user, res, id);
+  async findOne(@CurrentUser() user: AuthUser, @Param('res') res: string, @Param('id', ParseIntPipe) id: number) {
+    return await this.resources.findOne(user, res, id);
   }
 
   @Post('r/:res')
   @HttpCode(201)
-  create(@CurrentUser() user: AuthUser, @Param('res') res: string, @Body() body: Row) {
-    return this.resources.create(user, res, body);
+  async create(@CurrentUser() user: AuthUser, @Param('res') res: string, @Body() body: Row) {
+    return await this.resources.create(user, res, body);
   }
 
   @Put('r/:res/:id')
-  update(@CurrentUser() user: AuthUser, @Param('res') res: string, @Param('id', ParseIntPipe) id: number, @Body() body: Row) {
-    return this.resources.update(user, res, id, body);
+  async update(@CurrentUser() user: AuthUser, @Param('res') res: string, @Param('id', ParseIntPipe) id: number, @Body() body: Row) {
+    return await this.resources.update(user, res, id, body);
   }
 
   @Delete('r/:res/:id')
-  remove(@CurrentUser() user: AuthUser, @Param('res') res: string, @Param('id', ParseIntPipe) id: number) {
-    return this.resources.remove(user, res, id);
+  async remove(@CurrentUser() user: AuthUser, @Param('res') res: string, @Param('id', ParseIntPipe) id: number) {
+    return await this.resources.remove(user, res, id);
   }
 }
