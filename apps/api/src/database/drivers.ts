@@ -66,7 +66,7 @@ async function openPostgres(rawUrl: string): Promise<Driver> {
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 15_000, // Neon wakes a suspended compute in a few seconds
     types,
-    options: '-c client_min_messages=warning',
+    // No startup `options`: Neon's pooled endpoint (PgBouncer) refuses them. Notices are not shown anyway.
   });
   pool.on('error', () => { /* a dropped idle connection is replaced on the next query */ });
   const query = async (sql: string, params: unknown[] = []) => {
