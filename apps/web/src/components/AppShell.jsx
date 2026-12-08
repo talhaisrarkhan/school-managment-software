@@ -4,7 +4,7 @@ import { Component, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth, homeFor } from '@/lib/auth';
-import { activeGroup, isActive, menuFor, tabsFor } from '@/lib/menu';
+import { currentGroup, isActive, menuFor, tabsFor } from '@/lib/menu';
 import { ROLE_LABEL } from '@/lib/format';
 import Icon from './Icon';
 import QuickSearch from './QuickSearch';
@@ -30,18 +30,27 @@ class PageBoundary extends Component {
   }
 }
 
-/** A sidebar section: only its heading shows until it is opened; one section is open at a time. */
-function NavGroup({ group, pathname, open, onToggle }) {
+/** A sidebar category: one link to its first page. Its other pages appear as tabs above the page (SectionTabs). */
+function NavGroup({ group, pathname }) {
   if (!group.title) return <div className="nav-group">{group.items.map((it) => <NavItem key={it.to + it.label} item={it} pathname={pathname} />)}</div>;
-  const id = `nav-${group.title.replace(/\W+/g, '-').toLowerCase()}`;
   const current = group.items.some((it) => isActive(pathname, it.to));
   return (
-    <div className={`nav-group${open ? ' open' : ''}`}>
-      <button type="button" className={`nav-group-toggle${current ? ' current' : ''}`} aria-expanded={open} aria-controls={id} onClick={onToggle}>
-        <Icon name={group.icon || 'list'} /> <span>{group.title}</span> <Icon name="chevrondown" />
-      </button>
-      {open && <div className="nav-sub" id={id}>{group.items.map((it) => <NavItem key={it.to + it.label} item={it} pathname={pathname} />)}</div>}
-    </div>
+    <Link href={group.items[0].to} className={current ? 'active' : undefined} aria-current={current ? 'true' : undefined}>
+      <Icon name={group.icon || 'list'} /> {group.title}
+    </Link>
+  );
+}
+
+/** Tabs for the pages of the current sidebar category, shown at the top of the page. */
+function SectionTabs({ group, pathname }) {
+  if (!group || group.items.length < 2) return null;
+  return (
+    <nav className="section-tabs no-print" aria-label={`${group.title} pages`}>
+      {group.items.map((it) => {
+        const active = isActive(pathname, it.to);
+        return <Link key={it.to + it.label} href={it.to} className={active ? 'active' : undefined} aria-current={active ? 'page' : undefined}>{it.label}</Link>;
+      })}
+    </nav>
   );
 }
 
@@ -64,10 +73,7 @@ export default function AppShell({ children }) {
 
   const groups = useMemo(() => menuFor(user.role), [user.role]);
   const tabs = useMemo(() => tabsFor(user.role), [user.role]);
-  const [openGroup, setOpenGroup] = useState(() => activeGroup(groups, pathname));
-
-  // Navigating opens the section that holds the new page (other sections close).
-  useEffect(() => { const g = activeGroup(groups, pathname); if (g) setOpenGroup(g); }, [groups, pathname]);
+  const section = useMemo(() => currentGroup(groups, pathname), [groups, pathname]);
 
   // Close overlays on every navigation.
   useEffect(() => { setDrawer(false); setUserMenu(false); }, [pathname]);
@@ -102,10 +108,7 @@ export default function AppShell({ children }) {
         </Link>
         <nav className="nav">
           {groups.map((g) => (
-            <NavGroup
-              key={g.title || 'main'} group={g} pathname={pathname} open={openGroup === g.title}
-              onToggle={() => setOpenGroup((o) => (o === g.title ? '' : g.title))}
-            />
+            <NavGroup key={g.title || 'main'} group={g} pathname={pathname} />
           ))}
         </nav>
         <div className="sidebar-foot">
@@ -148,6 +151,7 @@ export default function AppShell({ children }) {
           )}
         </header>
         <main className="content" id="main">
+          <SectionTabs group={section} pathname={pathname} />
           <PageBoundary resetKey={pathname}>{children}</PageBoundary>
         </main>
       </div>

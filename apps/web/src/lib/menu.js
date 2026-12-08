@@ -116,9 +116,9 @@ const ALL = [
 const EXACT = new Set(['/', '/dashboard', '/superadmin', '/portal', '/students', '/attendance', '/leaves']);
 export const isActive = (pathname, to) => (EXACT.has(to) ? pathname === to : pathname === to || pathname.startsWith(`${to}/`));
 
-/** Title of the titled sidebar section holding the current page, so it opens on load ('' when none does). */
-export function activeGroup(groups, pathname) {
-  return groups.find((g) => g.title && g.items.some((i) => isActive(pathname, i.to)))?.title || '';
+/** The titled sidebar section that holds the current page, or null (its pages become the tabs above the page). */
+export function currentGroup(groups, pathname) {
+  return groups.find((g) => g.title && g.items.some((i) => isActive(pathname, i.to))) || null;
 }
 
 export function menuFor(role) {

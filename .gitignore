@@ -30,3 +30,6 @@ legacy/web/ios/App/build
 .DS_Store
 *.log
 .claude/
+
+# seed-sample-data.mjs run records
+scripts/.sample-data-*.json

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activeGroup, isActive, menuFor } from '../src/lib/menu.js';
+import { currentGroup, isActive, menuFor } from '../src/lib/menu.js';
 
 test('every titled sidebar section has an icon', () => {
   for (const role of ['superadmin', 'admin', 'principal', 'teacher', 'accountant', 'librarian', 'receptionist', 'transport', 'warden', 'student', 'parent']) {
@@ -8,17 +8,19 @@ test('every titled sidebar section has an icon', () => {
   }
 });
 
-test('the section holding the current page is the one that opens', () => {
+test('the category holding the current page supplies the tabs', () => {
   const groups = menuFor('admin');
-  assert.equal(activeGroup(groups, '/admission'), 'Students');
-  assert.equal(activeGroup(groups, '/m/visitors'), 'Front Office');
-  assert.equal(activeGroup(groups, '/students/promote'), 'Students');
+  const title = (p) => currentGroup(groups, p)?.title;
+  assert.equal(title('/admission'), 'Students');
+  assert.equal(title('/m/visitors'), 'Front Office');
+  assert.equal(title('/students/promote'), 'Students');
+  assert.equal(currentGroup(groups, '/students').items[0].to, '/students', 'the category link opens its first page');
 });
 
-test('top-level and unknown pages open no section', () => {
+test('top-level and unknown pages show no tabs', () => {
   const groups = menuFor('admin');
-  assert.equal(activeGroup(groups, '/dashboard'), '');
-  assert.equal(activeGroup(groups, '/no-such-page'), '');
+  assert.equal(currentGroup(groups, '/dashboard'), null);
+  assert.equal(currentGroup(groups, '/no-such-page'), null);
 });
 
 test('exact-match links do not light up on their sub-pages', () => {
