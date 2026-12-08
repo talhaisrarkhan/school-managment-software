@@ -1,0 +1,169 @@
+/*
+ * Dashboard layer: a calm, work-focused look for the signed-in app (everything inside .app).
+ * Public marketing pages keep the Crimson Noir style; this file only narrows the dashboard to:
+ *  - one UI font (Inter) with tabular numbers; mono only for codes and keyboard hints
+ *  - sentence-case labels instead of uppercase mono chips
+ *  - plain backgrounds, 1px borders, colour used for state rather than decoration
+ *  - compact tables with sticky headers and right-aligned numbers
+ */
+.app {
+  --dash-font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: var(--dash-font);
+  --font-display: var(--dash-font);
+  --cn-font-sans: var(--dash-font);
+  --cn-main-bg: var(--dash-bg);
+  --dash-bg: #0d0c0c;
+  --dash-radius: 10px;
+  font-family: var(--dash-font);
+  font-size: 14px;
+  line-height: 1.5;
+  font-feature-settings: 'cv11', 'ss01';
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.005em;
+}
+[data-theme='light'] .app { --dash-bg: #f6f7f6; }
+
+/* ── sidebar ── */
+.app .sidebar-brand { padding: 18px 18px 14px; }
+.app .sidebar-brand img { width: 30px; height: 30px; border-radius: 8px; }
+.app .brand-name { font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
+.app .sidebar-brand .school {
+  font-family: var(--dash-font); font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; margin-top: 2px;
+}
+.app .nav { padding: 4px 10px 24px; }
+.app .nav-group { margin-top: 18px; }
+.app .nav-group-title {
+  font-family: var(--dash-font); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none;
+  color: var(--text-muted); padding: 0 10px 6px;
+}
+.app .nav a {
+  height: 36px; gap: 11px; border: 0; border-radius: 8px;
+  font-size: 14px; font-weight: 500; letter-spacing: -0.005em; text-transform: none; color: var(--cn-text-75);
+}
+.app .nav a svg { width: 18px; height: 18px; }
+.app .nav a.active { background: var(--cn-brand-soft); color: var(--cn-brand-ink); font-weight: 600; }
+.app .nav a.active::before { left: -10px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; }
+.app .sidebar-foot { display: none; }
+
+/* ── topbar ── */
+.app .topbar { background: color-mix(in srgb, var(--dash-bg) 88%, transparent); border-bottom: 1px solid var(--cn-line-10); }
+.app .topbar.scrolled { background: color-mix(in srgb, var(--dash-bg) 94%, transparent); }
+.app .session-chip {
+  font-family: var(--dash-font); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: capitalize;
+  height: 30px; border-radius: 999px; padding: 0 12px; background: transparent;
+}
+.app .session-chip::before { animation: none; }
+.app .quick-search { font: 400 14px var(--dash-font); height: 38px; border-radius: 8px; min-width: 300px; }
+.app .quick-search kbd, .app .sidebar-card kbd { font-family: var(--cn-font-mono); }
+.app .user-btn .who b { font-size: 14px; }
+.app .user-btn .who span { font-family: var(--dash-font); font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: capitalize; }
+.app .avatar { background: var(--cn-brand-soft); color: var(--cn-brand-ink); box-shadow: none; font-weight: 600; }
+.app .bottom-nav a { font-size: 11px; letter-spacing: 0; text-transform: none; }
+
+/* ── page header ── */
+.app .content { padding: 24px 32px 48px; }
+.app .page-header { align-items: center; margin-bottom: 20px; }
+.app .page-header h1, .app h1 { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; animation: none; }
+.app h1 strong, .app h2 strong { color: inherit; }
+.app h2, .app h3, .app h4 { font-weight: 600; letter-spacing: -0.01em; }
+.app .page-header .titles p { font-family: var(--dash-font); font-size: 14px; font-weight: 400; line-height: 20px; margin-top: 4px; animation: none; }
+.app .page-header .actions { animation: none; }
+.app .breadcrumb {
+  font-family: var(--dash-font); font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; margin-bottom: 6px;
+}
+
+/* ── cards & KPI tiles ── */
+.app .card { background: var(--surface); border-radius: var(--dash-radius); }
+.app .card > .card-body:first-child { border-radius: var(--dash-radius) var(--dash-radius) 0 0; }
+.app .card .table-wrap { border-radius: 0 0 var(--dash-radius) var(--dash-radius); }
+.app a .card:hover, .app .card.hoverable:hover, .app .stat:hover { transform: none; border-color: var(--cn-line-20); }
+.app .card-header { padding: 14px 18px; }
+.app .card-header h2 { font-size: 15px; font-weight: 600; }
+.app .card-header .sub { font-family: var(--dash-font); font-size: 13px; font-weight: 400; }
+.app .stat { padding: 16px 18px; }
+.app .stat .icon { width: 36px; height: 36px; border-radius: 8px; border: 0; }
+.app .stat .label { font-family: var(--dash-font); font-size: 13px; font-weight: 500; letter-spacing: 0; }
+.app .stat .value { font-size: 26px; font-weight: 600; }
+.app .stat .hint { font-size: 12.5px; font-weight: 400; }
+/* the primary KPI stays a plain card; only its icon carries the accent */
+.app .stat.tone-primary { background: var(--surface); border-color: var(--cn-line-10); }
+.app .stat.tone-primary::after { display: none; }
+.app .stat.tone-primary .label, .app .stat.tone-primary .hint { color: var(--text-muted); }
+.app .stat.tone-primary .icon { background: var(--cn-brand-soft); color: var(--cn-brand-ink); border: 0; }
+
+/* ── buttons ── */
+.app .btn { height: 38px; border-radius: 8px; font: 600 14px/1 var(--dash-font); letter-spacing: -0.005em; }
+.app .btn-primary:hover:not(:disabled), .app .btn-success:hover:not(:disabled) { transform: none; box-shadow: none; opacity: 0.9; }
+.app .btn-sm { height: 32px; font-size: 13px; border-radius: 7px; }
+.app .btn-lg { height: 46px; font-size: 15px; border-radius: 10px; }
+.app .btn-icon { width: 38px; }
+.app .btn-sm.btn-icon { width: 32px; }
+
+/* ── forms: labels above, 40px controls ── */
+.app .field { margin-bottom: 16px; }
+.app .field label { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--cn-text-75); }
+.app .field .help { font-family: var(--dash-font); font-size: 12.5px; font-weight: 400; }
+.app .input, .app .field input:not([type='checkbox']):not([type='radio']), .app .field select, .app .field textarea, .app select.input {
+  height: 40px; border-radius: 8px; font: 400 14px var(--dash-font); background: var(--surface); border-color: var(--cn-line-15);
+}
+.app .field textarea { height: auto; }
+.app legend { font-family: var(--dash-font); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text); }
+.app fieldset { border-radius: var(--dash-radius); }
+
+/* ── tables ── */
+.app table.table { font-size: 14px; }
+.app .table th {
+  font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-muted);
+  padding: 10px 14px; background: color-mix(in srgb, var(--cn-text) 3%, var(--surface));
+}
+.app .table td { padding: 11px 14px; }
+.app .table tbody tr { animation: none; }
+.app .table .num, .app .table td.num, .app .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.app .cell-sub { font-family: var(--dash-font); font-size: 12.5px; font-weight: 400; }
+.app .pagination { font-family: var(--dash-font); font-size: 13px; font-weight: 400; }
+.app .badge { height: 22px; border-radius: 999px; font-size: 12px; font-weight: 500; padding: 0 9px; }
+
+/* ── empty states, key-value lists, misc ── */
+.app .empty p, .app .empty div { font-family: var(--dash-font); font-size: 14px; font-weight: 400; }
+.app .kv dt { font-family: var(--dash-font); font-size: 13px; font-weight: 400; }
+.app .chart .axis-label { font-family: var(--dash-font); font-size: 11.5px; }
+.app .cal .dow { font-family: var(--dash-font); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.app .palette-list .group { font-family: var(--dash-font); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.app .theme-panel-head { font-family: var(--dash-font); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.app .theme-note { font-family: var(--dash-font); font-size: 12px; }
+.app .modal { border-radius: 12px; background: var(--surface); }
+.app .mono, .app code, .app kbd { font-family: var(--cn-font-mono); }
+
+@media (max-width: 960px) {
+  .app .content { padding: 16px 14px calc(92px + var(--safe-bottom)); }
+  .app .quick-search { min-width: 0; }
+  .app .page-header h1, .app h1 { font-size: 21px; line-height: 28px; }
+}
+@media (max-width: 560px) {
+  .app .stat { flex-direction: column; gap: 10px; padding: 14px; }
+  .app .stat .value { font-size: 22px; }
+}
+
+/* ── summary panels and shortcut tiles: plain surfaces, accent only on icons ── */
+.app .hero-card, .app .green-panel {
+  background: var(--surface); color: var(--text); border: 1px solid var(--cn-line-10); border-radius: 12px; padding: 20px 22px;
+}
+.app .hero-card::before { display: none; }
+.app .hero-card h1, .app .hero-card h2, .app .hero-card h3, .app .green-panel h2, .app .green-panel h3 { color: var(--text); }
+.app .hero-card h1 { font-size: 22px; }
+.app .hero-card p, .app .hero-card .muted { color: var(--text-muted); }
+.app .hero-card .badge { background: var(--cn-brand-soft); color: var(--cn-brand-ink); }
+.app .hero-card .btn-secondary { box-shadow: inset 0 0 0 1px var(--cn-line-20); }
+.app .green-panel { background: var(--cn-brand-soft); border-color: color-mix(in srgb, var(--cn-brand) 25%, transparent); }
+.app .tiles { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.app .tile {
+  flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--dash-radius);
+  background: var(--surface); font-size: 14px; font-weight: 500;
+}
+.app .tile:hover { transform: none; border-color: var(--cn-line-20); background: color-mix(in srgb, var(--cn-text) 2%, var(--surface)); }
+.app .tile svg { width: 18px; height: 18px; padding: 7px; border: 0; border-radius: 8px; background: var(--cn-brand-soft); color: var(--cn-brand-ink); }
+.app .tile.navy { background: var(--surface); border-color: var(--cn-line-10); }
+.app .tile.navy svg { background: var(--cn-brand-soft); color: var(--cn-brand-ink); }
+/* no hover spotlights or entrance animations inside the app */
+.app .stat::before, .app .tile::before, .app [data-spotlight]::before { display: none; }
+.app .screen .grid > .stat, .app .screen .tiles > * { animation: none; }

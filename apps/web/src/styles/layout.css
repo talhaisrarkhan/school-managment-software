@@ -1,4 +1,4 @@
-/* ── app shell (Crimson Noir dashboard): dark sidebar, uppercase nav, crimson active item, faint crimson glow ── */
+/* ── app shell structure; the dashboard look (fonts, sentence-case nav, plain surfaces) is refined in dashboard.css ── */
 .app { display: flex; min-height: 100%; }
 
 .sidebar {

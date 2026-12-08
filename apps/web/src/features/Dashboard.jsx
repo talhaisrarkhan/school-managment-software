@@ -90,19 +90,13 @@ export default function Dashboard() {
   const l = data?.lists || {};
   return (
     <>
-      <PageHeader title="Dashboard" />
-      <div className="hero-card" style={{ marginBottom: 16 }}>
-        <div className="row between" style={{ alignItems: 'flex-end', position: 'relative', zIndex: 1 }}>
-          <div>
-            <span className="badge">{ROLE_LABEL[user.role]}</span>
-            <h2 style={{ fontSize: 24, fontWeight: 800, marginTop: 10, letterSpacing: '-0.02em' }}>{greeting()}, {name.split(' ').slice(0, 2).join(' ')}</h2>
-            <p style={{ marginTop: 4 }}>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-          </div>
-          {QUICK[user.role]?.[0] && (
-            <Link href={QUICK[user.role][0].to} className="btn btn-success btn-lg"><Icon name={QUICK[user.role][0].icon} /> {QUICK[user.role][0].label}</Link>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={`${greeting()}, ${name.split(' ').slice(0, 2).join(' ')}`}
+        subtitle={`${ROLE_LABEL[user.role]} · ${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`}
+        actions={QUICK[user.role]?.[0] && (
+          <Link href={QUICK[user.role][0].to} className="btn btn-primary"><Icon name={QUICK[user.role][0].icon} /> {QUICK[user.role][0].label}</Link>
+        )}
+      />
       {QUICK[user.role] && (
         <div className="tiles" style={{ marginBottom: 16 }}>
           {QUICK[user.role].slice(1).map((q, i) => (

@@ -153,7 +153,8 @@ expenses, income, certificates, users (→ staff | student | parent), audit_log
 - **Design system (Crimson Noir layout, grass-green palette).** One set of `--cn-*` CSS tokens in `styles/tokens.css`. The older token names map onto them, so every screen follows:
   - A dark-first look: near-black `#050303` background, a grass-green brand accent (`#4FC34A`, deep `#13521F` glows), and teal `#3FB9A5` for status.
   - Red (`--cn-danger`, `#EA2845`) is reserved for errors, deletes and absences, so it never reads as the brand colour.
-  - Type: Manrope for headings and UI (display weight 500, tight tracking) and Geist Mono for body copy, metadata and `{ EYEBROWS }`.
+  - Type (public pages): Manrope for headings and UI (display weight 500, tight tracking) and Geist Mono for body copy, metadata and `{ EYEBROWS }`.
+  - Signed-in dashboard (`styles/dashboard.css`, scoped to `.app`): Inter for all UI text with tabular numbers; Geist Mono only for codes and keyboard hints; sentence-case labels; plain surfaces with 1px borders; colour for state, not decoration; compact tables with sticky headers and right-aligned amounts.
   - Shapes: 20px radius on cards, buttons and nav; 32px rounded green-glow panels with film grain for heroes. CTAs are white blocks next to a ghost link.
   - Motion (`lib/cn-motion.js`, `styles/effects.css`):
     - blur-in reveals and staggered screen entrances;

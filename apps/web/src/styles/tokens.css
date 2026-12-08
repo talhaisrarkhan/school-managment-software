@@ -156,7 +156,7 @@
 
 /* ---------- 3a. dark ink (default, and every brand panel in light mode) ---------- */
 :root,
-[data-theme='light'] :is(.mkt-hero, .mkt-dual-banner, .sp-hero, .signup-aside, .login-brand, .hero-card, .green-panel, .stat.tone-primary, .tile.navy, .mkt-shot, .school-card-cover, .cn-island) {
+[data-theme='light'] :is(.mkt-hero, .mkt-dual-banner, .sp-hero, .signup-aside, .login-brand, .mkt-shot, .school-card-cover, .cn-island) {
   color-scheme: dark;
 
   --cn-bg: #050303;
