@@ -6,7 +6,7 @@ import type { DatabaseService } from '../../database/database.service.js';
 import { ROLES, STAFF_ROLES, MANAGEMENT as M, type AuthUser } from '../../common/roles.js';
 import { bad } from '../../common/errors.js';
 import { today } from '../../common/utils/dates.js';
-import { hashPassword } from '../../common/utils/passwords.js';
+import { hashPassword, passwordProblem } from '../../common/utils/passwords.js';
 import type { FieldDef, FieldType, ResourceDef } from './resource.types.js';
 
 const CAMPUS_EVERYONE = [...STAFF_ROLES, 'student', 'parent'] as const;
@@ -258,6 +258,11 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
         f('leaving_date', 'Leaving date', 'date'),
       ],
       async beforeSave(row, user, existing) {
+        // Capacity is checked when a student joins a section (new, moved, or re-activated).
+        const sectionId = Number(row.section_id ?? existing?.section_id);
+        const status = row.status ?? existing?.status ?? 'Active';
+        const joining = !existing || (row.section_id != null && row.section_id !== existing.section_id) || (existing.status !== 'Active' && status === 'Active');
+        if (sectionId && status === 'Active' && joining) await access.assertSectionHasRoom(sectionId, access.schoolId(user), 1, existing ? [existing.id] : []);
         if (!existing && !row.admission_no) row.admission_no = await nextAdmissionNo(db, access.schoolId(user));
         if (!existing && !row.admission_date) row.admission_date = today();
         if (!existing && !row.status) row.status = 'Active';
@@ -289,7 +294,8 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
         }
         if (!existing && !row.password) throw bad('Password is required for a new user.');
         if (row.password) {
-          if (String(row.password).length < 6) throw bad('Password must be at least 6 characters.');
+          const problem = passwordProblem(String(row.password), row.username ?? existing?.username);
+          if (problem) throw bad(problem, { password: problem });
           row.password_hash = hashPassword(String(row.password));
         }
         delete row.password;
@@ -297,12 +303,16 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
           throw bad('You cannot deactivate or demote your own account.');
         }
         if (!existing && row.active == null) row.active = 1;
+        // A new password, a disabled account or a changed role ends that user's open sessions.
+        if (existing && (row.password_hash || (row.active === 0 && existing.active) || (row.role && row.role !== existing.role))) {
+          row.token_version = Number(existing.token_version ?? 0) + 1;
+        }
       },
       beforeDelete(existing, user) {
         if (existing.role === 'superadmin') throw bad('Superadmin accounts cannot be deleted here.');
         if (existing.id === user.id) throw bad('You cannot delete your own account.');
       },
-      hiddenCols: ['password_hash'],
+      hiddenCols: ['password_hash', 'token_version'],
     },
   
     fee_heads: {
@@ -669,6 +679,7 @@ export function createResourceDefinitions(db: DatabaseService, access: AccessSer
         f('entity', 'Module', 'text', L),
         f('entity_id', 'Record', 'number', L),
         f('details', 'Details', 'text', L),
+        f('ip', 'IP address', 'text', L),
       ],
     },
   };

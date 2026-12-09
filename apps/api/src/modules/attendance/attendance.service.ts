@@ -40,6 +40,8 @@ export class AttendanceService {
     await this.access.assertSectionAccess(user, sectionId);
     const valid = new Set((await this.db.all("SELECT id FROM students WHERE section_id = ? AND school_id = ? AND status = 'Active'", sectionId, sid)).map((r) => r.id));
     const school = await this.db.getSetting('sms_signature', (await this.access.schoolInfo(sid)).school_short || 'School', sid);
+    // Status already saved for this day: re-saving a sheet must not text the same parents again.
+    const before = new Map((await this.db.all('SELECT student_id, status FROM student_attendance WHERE school_id = ? AND section_id = ? AND date = ?', sid, sectionId, date)).map((r) => [r.student_id, r.status]));
     return await this.db.tx(async () => {
       let count = 0; let sms = 0;
       for (const r of Array.isArray(records) ? records : []) {
@@ -49,7 +51,7 @@ export class AttendanceService {
              ON CONFLICT(student_id, date) DO UPDATE SET status = excluded.status, remarks = excluded.remarks, marked_by = excluded.marked_by, section_id = excluded.section_id`,
         sid, studentId, sectionId, date, r.status, r.remarks ? String(r.remarks).slice(0, 200) : null, user.id);
         count++;
-        if (notifyAbsentees && r.status === 'A') {
+        if (notifyAbsentees && r.status === 'A' && before.get(studentId) !== 'A') {
           const p = await this.db.get('SELECT s.name, COALESCE(p.father_phone, s.phone) AS phone, p.father_name FROM students s LEFT JOIN parents p ON p.id = s.parent_id WHERE s.id = ? AND s.school_id = ?', studentId, sid);
           if (p?.phone) {
             await this.db.insert('sms_log', {

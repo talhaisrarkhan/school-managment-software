@@ -5,7 +5,7 @@ import { Logger, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { CORE_IMPORTS } from '../app.module.js';
 import { DatabaseService } from '../database/database.service.js';
-import { hashPassword, randomPassword } from '../common/utils/passwords.js';
+import { hashPassword, passwordProblem, randomPassword } from '../common/utils/passwords.js';
 
 @Module({ imports: CORE_IMPORTS })
 class BootstrapModule {}
@@ -19,8 +19,10 @@ async function main() {
     if (existing) {
       if (process.argv.includes('--reset-password') && process.env.BOOTSTRAP_SUPERADMIN_PASSWORD) {
         const pw = process.env.BOOTSTRAP_SUPERADMIN_PASSWORD;
-        if (pw.length < 6) throw new Error('BOOTSTRAP_SUPERADMIN_PASSWORD must be at least 6 characters.');
-        await db.run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(pw), existing.id);
+        const problem = passwordProblem(pw);
+        if (problem) throw new Error(`BOOTSTRAP_SUPERADMIN_PASSWORD: ${problem}`);
+        // Bumping token_version signs the superadmin out everywhere (the old password may have leaked).
+        await db.run('UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?', hashPassword(pw), existing.id);
         logger.log(`Updated password for Superadmin "${existing.username}".`);
       } else {
         logger.log(`Superadmin "${existing.username}" already exists. Nothing to do.`);
@@ -31,7 +33,8 @@ async function main() {
     const username = (process.env.BOOTSTRAP_SUPERADMIN_USERNAME || 'superadmin').trim().toLowerCase();
     const generated = !process.env.BOOTSTRAP_SUPERADMIN_PASSWORD;
     const password = process.env.BOOTSTRAP_SUPERADMIN_PASSWORD || `${randomPassword()}@${randomPassword().slice(0, 4)}`;
-    if (password.length < 6) throw new Error('BOOTSTRAP_SUPERADMIN_PASSWORD must be at least 6 characters.');
+    const problem = passwordProblem(password);
+    if (problem) throw new Error(`BOOTSTRAP_SUPERADMIN_PASSWORD: ${problem}`);
 
     await db.insert('users', {
       username,

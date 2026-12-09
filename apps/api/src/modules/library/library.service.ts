@@ -23,8 +23,11 @@ export class LibraryService {
     return await this.db.tx(async () => {
       const book = await this.db.get('SELECT * FROM books WHERE id = ? AND school_id = ?', int(book_id), schoolId);
       if (!book) throw notFound('Book not found.');
-      if (sid && !await this.db.get('SELECT 1 FROM students WHERE id = ? AND school_id = ?', sid, schoolId)) throw notFound('Student not found.');
-      if (tid && !await this.db.get('SELECT 1 FROM staff WHERE id = ? AND school_id = ?', tid, schoolId)) throw notFound('Staff member not found.');
+      const borrower = sid
+        ? await this.db.get('SELECT status FROM students WHERE id = ? AND school_id = ?', sid, schoolId)
+        : await this.db.get('SELECT status FROM staff WHERE id = ? AND school_id = ?', tid, schoolId);
+      if (!borrower) throw notFound(sid ? 'Student not found.' : 'Staff member not found.');
+      if (!['Active', 'On Leave'].includes(borrower.status)) throw bad(`Books can only be issued to active ${sid ? 'students' : 'staff'} (this one is ${String(borrower.status).toLowerCase()}).`);
       if (book.available < 1) throw bad(`All copies of "${book.title}" are issued.`);
       const active = await this.db.num(`SELECT COUNT(*) n FROM book_issues WHERE school_id = ? AND status = 'Issued' AND ${sid ? 'student_id' : 'staff_id'} = ?`, schoolId, sid || tid);
       if (active >= MAX_BOOKS) throw bad(`This borrower already has ${active} books. Limit is ${MAX_BOOKS}.`);

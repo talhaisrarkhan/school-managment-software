@@ -1,4 +1,12 @@
 import { z } from 'zod';
+import { passwordProblem } from '../../common/utils/passwords.js';
+
+/** A password a person chooses: the shared policy (8+ characters, a letter and a number). */
+const strongPassword = () =>
+  z.string({ error: 'Password is required.' }).max(200).superRefine((v, ctx) => {
+    const problem = passwordProblem(v);
+    if (problem) ctx.addIssue({ code: 'custom', message: problem });
+  });
 
 export const SCHOOL_TYPES = ['School', 'Academy', 'College', 'School & College', 'Coaching Center'] as const;
 export const SCHOOL_STATUSES = ['Pending', 'Approved', 'Rejected', 'Suspended'] as const;
@@ -65,7 +73,7 @@ export const registerSchoolSchema = z.object({
     .regex(/^[a-z0-9._-]+$/, 'Username may contain lowercase letters, numbers, dots, underscores, or hyphens.'),
   admin_phone: optStr(40),
   admin_email: z.string().trim().email('Enter a valid admin email.').max(120).or(z.literal('')).optional().default(''),
-  password: z.string({ error: 'Password is required.' }).min(6, 'Password must be at least 6 characters.').max(200),
+  password: strongPassword(),
 });
 export type RegisterSchoolDto = z.infer<typeof registerSchoolSchema>;
 
@@ -145,7 +153,7 @@ export const updateSchoolSchema = z.object({
   admin_username: z.string().trim().toLowerCase().min(3).max(50).regex(/^[a-z0-9._-]+$/, 'Invalid username format.').or(z.literal('')).optional(),
   admin_phone: optText(40),
   admin_email: z.string().trim().email('Enter a valid admin email.').max(120).or(z.literal('')).optional(),
-  password: z.string().min(6, 'Password must be at least 6 characters.').max(200).or(z.literal('')).optional(),
+  password: z.literal('').or(strongPassword()).optional(),
   rejection_reason: optText(400),
 });
 export type UpdateSchoolDto = z.infer<typeof updateSchoolSchema>;

@@ -6,7 +6,8 @@
     "deleteOutDir": true,
     "assets": [
       { "include": "database/*.sql", "watchAssets": true },
-      { "include": "modules/platform/directory/*.json", "watchAssets": true }
+      { "include": "modules/platform/directory/*.json", "watchAssets": true },
+      { "include": "docs/*.yaml", "watchAssets": true }
     ]
   }
 }

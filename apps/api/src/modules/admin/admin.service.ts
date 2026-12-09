@@ -4,14 +4,14 @@ import { DatabaseService, type Row } from '../../database/database.service.js';
 import { AccessService } from '../access/access.service.js';
 import { bad, notFound } from '../../common/errors.js';
 import type { AuthUser, Role } from '../../common/roles.js';
-import { hashPassword, randomPassword } from '../../common/utils/passwords.js';
+import { hashPassword, passwordProblem, randomPassword } from '../../common/utils/passwords.js';
 
 export const SETTING_KEYS = [
   'school_name', 'school_short', 'urdu_name', 'tagline', 'address', 'city', 'phone', 'email', 'website',
   'principal_name', 'established', 'affiliation', 'emis_code', 'bank_name', 'bank_account_title', 'bank_account_no',
   'bank_branch', 'late_fee', 'fee_due_day', 'library_fine_per_day', 'lost_book_fine', 'eobi_employee_share',
   'sms_signature', 'currency', 'school_start_time', 'school_end_time', 'kuickpay_prefix', 'late_fee_cap_percent',
-  'grading_scheme_school', 'grading_scheme_ug', 'income_tax_slabs',
+  'grading_scheme_school', 'grading_scheme_ug', 'income_tax_slabs', 'library_fines_on_challan',
 ] as const;
 
 const SYNC_TO_SCHOOL: Record<string, string> = {
@@ -89,8 +89,10 @@ export class AdminService {
     const u = await this.db.get("SELECT id, username FROM users WHERE id = ? AND school_id = ? AND role <> 'superadmin'", id, sid);
     if (!u) throw notFound('User not found in your institution.');
     const password = requested ? String(requested) : randomPassword();
-    if (password.length < 6) throw bad('Password must be at least 6 characters.');
-    await this.db.run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(password), u.id);
+    const problem = requested ? passwordProblem(password, u.username) : null;
+    if (problem) throw bad(problem, { password: problem });
+    // A reset also signs the user out on every device: whoever knew the old password loses access at once.
+    await this.db.run('UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?', hashPassword(password), u.id);
     await this.db.audit(admin, 'reset-password', 'users', u.id);
     return { username: u.username, password };
   }

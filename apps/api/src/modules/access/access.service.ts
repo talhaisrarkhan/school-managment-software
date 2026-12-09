@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService, type Row } from '../../database/database.service.js';
-import { forbidden, notFound } from '../../common/errors.js';
+import { bad, forbidden, notFound } from '../../common/errors.js';
 import { MANAGEMENT, type AuthUser } from '../../common/roles.js';
 
 /** Student row with class, section and parent details joined in. */
@@ -40,6 +40,23 @@ export class AccessService {
        UNION SELECT section_id FROM timetable WHERE school_id = ? AND teacher_id = ?`,
       schoolId, staffId, schoolId, staffId, schoolId, staffId,
     )).map((r) => r.id);
+  }
+
+  /**
+   * Refuses to put more active students in a section than its capacity (sections.capacity, default 40).
+   * `adding` is how many students are about to join; students already in the section are not counted twice.
+   */
+  async assertSectionHasRoom(sectionId: number, schoolId: number, adding = 1, excludeIds: number[] = []) {
+    const sec = await this.db.get("SELECT s.capacity, c.name || ' – ' || s.name AS label FROM sections s JOIN classes c ON c.id = s.class_id WHERE s.id = ? AND s.school_id = ?", sectionId, schoolId);
+    if (!sec) throw notFound('Section not found.');
+    const ids = excludeIds.filter((n) => Number.isInteger(n) && n > 0);
+    const current = await this.db.num(
+      `SELECT COUNT(*) n FROM students WHERE school_id = ? AND section_id = ? AND status = 'Active'${ids.length ? ` AND id NOT IN (${ids.join(',')})` : ''}`,
+      schoolId, sectionId,
+    );
+    if (current + adding > Number(sec.capacity)) {
+      throw bad(`${sec.label} is full (${current} of ${sec.capacity} seats taken). Raise its capacity in Sections or choose another section.`, { section_id: 'Section is full' });
+    }
   }
 
   async loadStudent(id: number | null, schoolId: number): Promise<Row> {
