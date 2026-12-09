@@ -12,10 +12,11 @@ Taleem360 is one deployment serving many schools (tenants), plus a public market
 
 ## Where the tenant comes from
 
-1. A login returns a JWT that carries only the user id (`sub`).
+1. A login returns a JWT that carries the user id (`sub`), role and token version (`tv`). The school is never taken from the token or the request: it is read from the user row.
 2. `JwtAuthGuard` loads the user row on every request, joined to the user's school. The request is refused (401) if:
    - the user is inactive, or
    - the user is not a superadmin and their school is not `Approved`.
+   - the token's version (`tv`) is older than the user's `token_version` (password changed or reset, deactivated, role changed, or signed out everywhere).
 
    Because the check runs on every request, suspending, rejecting or deleting a school ends its sessions at once.
 3. Services call `AccessService.schoolId(user)` and add `school_id = ?` to every query.
