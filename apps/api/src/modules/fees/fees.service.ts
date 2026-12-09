@@ -215,7 +215,8 @@ export class FeesService {
   private async takePayment(sid: number, invoiceId: number, { amount, method, reference, date, waive_fine }: { amount?: number | null; method: string; reference?: string | null; date: string; waive_fine?: boolean }, user: AuthUser) {
     const { get, run } = this.db;
     {
-      const inv = await get('SELECT * FROM fee_invoices WHERE id = ? AND school_id = ?', invoiceId, sid);
+      // Row lock: a second cashier paying the same challan waits here and then sees the new balance.
+      const inv = await get('SELECT * FROM fee_invoices WHERE id = ? AND school_id = ? FOR UPDATE', invoiceId, sid);
       if (!inv) throw notFound('Challan not found.');
       if (!['Unpaid', 'Partial'].includes(inv.status)) throw bad(`This challan is ${inv.status.toLowerCase()} and cannot accept payments.`);
       let fine = inv.fine;
@@ -252,9 +253,9 @@ export class FeesService {
     const reason = String(reasonInput ?? '').trim();
     if (reason.length < 5) throw bad('Write why this payment is being reversed (at least 5 characters).', { reason: 'Required' });
     return await this.db.tx(async () => {
-      const p = await this.db.get('SELECT * FROM fee_payments WHERE receipt_no = ? AND school_id = ?', receiptNo, sid);
+      const p = await this.db.get('SELECT * FROM fee_payments WHERE receipt_no = ? AND school_id = ? FOR UPDATE', receiptNo, sid);
       if (!p) throw notFound('Receipt not found (it may already be reversed).');
-      const inv = await this.db.get('SELECT * FROM fee_invoices WHERE id = ? AND school_id = ?', p.invoice_id, sid);
+      const inv = await this.db.get('SELECT * FROM fee_invoices WHERE id = ? AND school_id = ? FOR UPDATE', p.invoice_id, sid);
       if (!['Paid', 'Partial'].includes(inv.status)) {
         throw bad(`This challan is ${inv.status.toLowerCase()}, so its payments can no longer be reversed. Adjust the latest challan instead.`);
       }
@@ -275,7 +276,7 @@ export class FeesService {
   async cancelInvoice(user: AuthUser, id: number) {
     const sid = this.access.schoolId(user);
     await this.db.tx(async () => {
-      const inv = await this.db.get('SELECT * FROM fee_invoices WHERE id = ? AND school_id = ?', id, sid);
+      const inv = await this.db.get('SELECT * FROM fee_invoices WHERE id = ? AND school_id = ? FOR UPDATE', id, sid);
       if (!inv) throw notFound();
       if (inv.paid > 0) throw bad('A challan with payments cannot be cancelled.');
       if (inv.status !== 'Unpaid') throw bad(`A ${inv.status.toLowerCase()} challan cannot be cancelled.`);

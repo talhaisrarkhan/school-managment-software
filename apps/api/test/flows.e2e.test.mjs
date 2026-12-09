@@ -236,6 +236,17 @@ describe('FEE: payments', () => {
     const audit = await call('GET', '/api/r/audit_log?f_action=reverse-payment', { token: T.admin });
     assert.equal(audit.body.total, 1);
   });
+
+  test('FEE-012: two cashiers paying the same challan at once cannot take more than the balance', async () => {
+    const before = (await call('GET', `/api/fees/invoices/${X.invoiceId}`, { token: T.accountant })).body.invoice;
+    const balance = Number(before.net) - Number(before.paid);
+    assert.ok(balance > 0);
+    const both = await Promise.all([1, 2].map(() => call('POST', `/api/fees/invoices/${X.invoiceId}/pay`, { token: T.accountant, body: { amount: balance, method: 'Cash' } })));
+    assert.deepEqual(both.map((r) => r.status).sort(), [200, 400], JSON.stringify(both.map((r) => r.body)));
+    const after = (await call('GET', `/api/fees/invoices/${X.invoiceId}`, { token: T.accountant })).body.invoice;
+    assert.equal(Number(after.paid), Number(after.net));
+    assert.equal(after.status, 'Paid');
+  });
 });
 
 describe('LIB: fines reach the fee challan', () => {
