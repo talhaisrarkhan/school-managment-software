@@ -12,7 +12,7 @@ export interface AppConfig {
   jwtSecret: string;
   tokenTtl: string;
   corsOrigins: string[];
-  /** Express 'trust proxy' value: 'loopback' locally; a hop count (e.g. 2) behind Vercel → Railway. */
+  /** Express 'trust proxy' value: 'loopback' locally; a hop count (e.g. 2) behind Vercel → Render. */
   trustProxy: string | number;
   isProduction: boolean;
 }

@@ -146,7 +146,7 @@ Environments are described in [environments](../06-deployment/environments.md) a
 ## 8. Cross-cutting concerns
 
 - **Configuration:** `config/app.config.ts` (`registerAs('app')`); secrets from environment; JWT secret generated into `data/.jwt-secret` when not given.
-- **Logging:** Nest logger; unexpected errors logged with method, path and request id; no personal data in logs.
+- **Logging:** Nest logger; unexpected errors logged with the request id and stack trace; no request bodies or personal data in logs.
 - **Time:** dates are `YYYY-MM-DD` strings in the school's local day; Sundays are off by default.
 - **Money:** whole rupees as integers/numerics.
 

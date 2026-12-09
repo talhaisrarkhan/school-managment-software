@@ -1,5 +1,7 @@
 # Operations runbook
 
+Version 2.2 · 2026-12-09. Related: [environments](../06-deployment/environments.md) · [CI/CD](../06-deployment/ci-cd.md) · [monitoring and on-call](../07-maintenance/monitoring-and-on-call.md) · [go-live checklist](../06-deployment/go-live-checklist.md)
+
 ## First run
 
 ```bash
@@ -18,7 +20,7 @@ BOOTSTRAP_SUPERADMIN_PASSWORD='new-password' npm run bootstrap -- --reset-passwo
 ## Tests
 
 ```bash
-npm test          # builds the API, then runs the platform, workflows and security e2e suites (52 tests)
+npm test          # builds the API, runs the API suites (93 tests) and the web tests (13)
 ```
 
 ## Suspending or removing a school
@@ -57,3 +59,40 @@ The first request after the free API has slept takes up to a minute while Render
 2. Check https://taleem360-schools.vercel.app/download/version.json shows the new version, and that each *Download* button on `/download` starts the file.
 3. Android releases must be signed with the same key every time (secrets `ANDROID_KEYSTORE_*`, see apps/flutter/README.md); without them the APK uses a debug key.
 4. A missing file sends visitors back to `/download` with a notice; nothing else breaks.
+
+## Health checks
+
+| URL | Meaning | Use for |
+|---|---|---|
+| `/api/health` | The process is up | Render health check (keeps restarts from looping while Neon wakes) |
+| `/api/health/ready` | The database answers (`SELECT 1`); 503 if not | Uptime monitor and alerts |
+| `/api/docs/openapi.yaml` | API contract | Integrators |
+
+## Finding an error a user reports
+
+1. Ask for the time, the page, and the request id (every response has an `X-Request-Id` header; the browser's network tab shows it).
+2. Render ▸ service ▸ Logs, search for the id. Unexpected errors are logged by the `Errors` logger as `[<request id>] <stack trace>`.
+3. For "who changed this?", open *Audit Log* (school admin for their school, superadmin for all): each entry has the user, time, IP and old → new values; deletes keep the deleted row.
+
+## Ending a user's sessions
+
+- A user can press *Sign out everywhere* on *My account*.
+- A school admin: *Users & Logins* → reset the password or deactivate the user. Their tokens stop working at once.
+- Platform-wide emergency (secret leaked): rotate `JWT_SECRET` on Render and redeploy. Every user must sign in again.
+
+## Correcting a payment
+
+Never edit `fee_payments` in the database. A school admin opens the challan → *Reverse* on the receipt → reason. The reversal is kept in `fee_payment_reversals`, shown on the challan and the collection report, and audited. Then record the correct payment.
+
+## Restore drill (do it once a quarter)
+
+1. Neon console ▸ *Branches* ▸ create a branch from a point in time (for example one hour ago).
+2. Point a **staging** API at the branch's pooled connection string; check `/api/health/ready` and sign in.
+3. Compare a few totals (students, today's collection) with production.
+4. Record the time taken (target RTO ≤ 4 h) and delete the branch.
+
+To restore production: create the branch, set production `DATABASE_URL` to it, redeploy, and confirm readiness. Tell affected schools which changes after the restore point must be re-entered.
+
+## Database changes
+
+`schema.sql` is applied at every start and is idempotent, so deploying the API is the migration. Changes must be additive ([database design](../03-design/database.md#5-migrations)). Take a Neon branch before a release that adds tables or columns.
