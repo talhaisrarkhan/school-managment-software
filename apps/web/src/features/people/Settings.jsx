@@ -36,7 +36,8 @@ const GROUPS = {
     label: 'Academics & library',
     cards: [
       ['Grading', [F('grading_scheme_school', 'Scheme for school & intermediate', { scheme: true, help: 'IBCC 2026 uses 40% pass marks; legacy BISE used 33%.' }), F('grading_scheme_ug', 'Scheme for BS / undergraduate', { scheme: true })]],
-      ['Library fines', [F('library_fine_per_day', 'Late return fine per day (Rs)', { type: 'number', min: 0 }), F('lost_book_fine', 'Lost book fine (Rs)', { type: 'number', min: 0 })]],
+      ['Library fines', [F('library_fine_per_day', 'Late return fine per day (Rs)', { type: 'number', min: 0 }), F('lost_book_fine', 'Lost book fine (Rs)', { type: 'number', min: 0 }),
+        F('library_fines_on_challan', 'Collect library fines', { choices: [['1', 'On the next fee challan'], ['0', 'At the library desk']], help: 'Fines for late or lost books are added to the student’s next monthly challan.' })]],
     ],
   },
   payroll: { label: 'Payroll', cards: [['EOBI', [F('eobi_employee_share', 'EOBI employee share per month (Rs)', { type: 'number', min: 0, help: 'Deducted from each eligible salary slip.' })]]] },
@@ -118,7 +119,9 @@ export default function Settings() {
     const id = `set-${fd.key}`;
     const common = { id, value: values[fd.key] ?? '', disabled: !isAdmin, onChange: (e) => set(fd.key)(e.target.value) };
     let control;
-    if (fd.scheme) {
+    if (fd.choices) {
+      control = <select {...common} value={values[fd.key] || fd.choices[0][0]}>{fd.choices.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>;
+    } else if (fd.scheme) {
       const opts = schemes.includes(values[fd.key]) || !values[fd.key] ? schemes : [values[fd.key], ...schemes];
       control = <select {...common}>{opts.map((o) => <option key={o}>{o}</option>)}</select>;
     } else {

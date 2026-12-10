@@ -229,7 +229,7 @@ export function SchoolFormModal({ school, onClose, onSaved }) {
               error={errors.password}
               className="full"
             >
-              <input type="password" value={form.password} onChange={set('password')} placeholder="Minimum 6 characters" />
+              <input type="password" value={form.password} onChange={set('password')} placeholder="8+ characters, a letter and a number" />
             </Field>
           </div>
         </fieldset>

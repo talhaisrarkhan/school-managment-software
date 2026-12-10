@@ -29,4 +29,10 @@ export class AuthController {
   async changePassword(@CurrentUser() user: AuthUser, @Body({ schema: changePasswordSchema }) body: ChangePasswordDto) {
     return await this.auth.changePassword(user, body);
   }
+
+  @Post('logout-all')
+  @HttpCode(200)
+  async logoutAll(@CurrentUser() user: AuthUser) {
+    return await this.auth.logoutAll(user);
+  }
 }

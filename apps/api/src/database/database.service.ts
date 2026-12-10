@@ -4,6 +4,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import fs from 'node:fs';
 import path from 'node:path';
 import { appConfig } from '../config/app.config.js';
+import { currentIp } from '../common/request-context.js';
 import type { AuthUser } from '../common/roles.js';
 import { openDriver, type Driver, type Queryable } from './drivers.js';
 import { importLegacySqlite } from './legacy-import.js';
@@ -149,15 +150,29 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     details?: unknown,
   ) => {
     await this.run(
-      'INSERT INTO audit_log (school_id, user_id, username, action, entity, entity_id, details) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO audit_log (school_id, user_id, username, action, entity, entity_id, details, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       user?.school_id ?? null,
       user?.id ?? null,
       user?.username ?? null,
       action,
       entity ?? null,
       entityId ?? null,
-      details ? JSON.stringify(details).slice(0, 2000) : null,
+      details ? JSON.stringify(details).slice(0, 4000) : null,
+      currentIp(),
     );
+  };
+
+  /**
+   * Next number of a per-school document series (receipts…), starting after `seedSql` (bound to the school id) the
+   * first time. Call inside a transaction: the row lock makes concurrent callers wait for each other.
+   */
+  nextNumber = async (schoolId: number, kind: string, seedSql: string): Promise<number> => {
+    const row = await this.get<{ n: number }>(
+      `INSERT INTO doc_counters (school_id, kind, n) VALUES (?, ?, COALESCE((${seedSql}), 0) + 1)
+       ON CONFLICT (school_id, kind) DO UPDATE SET n = doc_counters.n + 1 RETURNING n`,
+      schoolId, kind, schoolId,
+    );
+    return Number(row.n);
   };
 
   /** Every table of the schema with all its rows, in creation order (used by the superadmin backup). */

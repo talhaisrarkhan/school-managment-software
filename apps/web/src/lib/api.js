@@ -40,8 +40,8 @@ function qs(query) {
   return s ? `?${s}` : '';
 }
 
-export async function api(path, { method = 'GET', body, query, signal } = {}) {
-  const headers = { Accept: 'application/json' };
+export async function api(path, { method = 'GET', body, query, signal, headers: extra } = {}) {
+  const headers = { Accept: 'application/json', ...(extra || {}) };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -62,7 +62,10 @@ export async function api(path, { method = 'GET', body, query, signal } = {}) {
 }
 
 export const get = (path, query, opts) => api(path, { query, ...opts });
-export const post = (path, body) => api(path, { method: 'POST', body: body ?? {} });
+export const post = (path, body, opts) => api(path, { method: 'POST', body: body ?? {}, ...opts });
+
+/** A fresh key for one money-moving action (one per payment dialog): retries with it are recorded once. */
+export const newIdempotencyKey = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 export const put = (path, body) => api(path, { method: 'PUT', body: body ?? {} });
 export const del = (path) => api(path, { method: 'DELETE' });
 

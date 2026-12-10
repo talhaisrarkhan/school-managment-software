@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../lib/auth.jsx';
 import { useApi, useDebounced, useQueryParam } from '../../lib/hooks.js';
-import { get, post } from '../../lib/api.js';
+import { get, post, newIdempotencyKey } from '../../lib/api.js';
 import { pkr, date, monthLabel, today, thisMonth } from '../../lib/format.js';
 import { PageHeader, Card, Stat, Badge, Modal, Field, Alert, ErrorBox, Loading, SearchBox, useUi } from '../../components/ui.jsx';
 import DataTable, { Pagination } from '../../components/DataTable.jsx';
@@ -26,6 +26,8 @@ function PaymentForm({ invoice: inv, onPaid, onCancel }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const ids = { amount: useId(), method: useId(), ref: useId(), date: useId(), waive: useId() };
+  // One key per open dialog: a double click or a retry after a dropped connection cannot take the money twice.
+  const [idemKey] = useState(newIdempotencyKey);
 
   const lateApplies = paidOn > inv.due_date && inv.fine === 0 && inv.late_fine > 0;
   const fine = lateApplies && !waive ? inv.late_fine : 0;
@@ -41,7 +43,7 @@ function PaymentForm({ invoice: inv, onPaid, onCancel }) {
     if (method !== 'Cash' && !reference.trim()) { setError(new Error('Enter the deposit slip, cheque or transaction reference.')); return; }
     setBusy(true);
     try {
-      const out = await post(`/fees/invoices/${inv.id}/pay`, { amount: amt, method, reference: reference.trim() || undefined, paid_on: paidOn, waive_fine: waive || undefined });
+      const out = await post(`/fees/invoices/${inv.id}/pay`, { amount: amt, method, reference: reference.trim() || undefined, paid_on: paidOn, waive_fine: waive || undefined }, { headers: { 'Idempotency-Key': idemKey } });
       onPaid(out);
     } catch (err) { setError(err); } finally { setBusy(false); }
   }
@@ -86,7 +88,37 @@ function PaymentForm({ invoice: inv, onPaid, onCancel }) {
   );
 }
 
+/** Admin only: reverse a payment recorded by mistake. The reason is stored with the original receipt. */
+function ReverseForm({ payment, onDone, onCancel }) {
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const rid = useId();
+  async function submit(e) {
+    e.preventDefault();
+    setError(null); setBusy(true);
+    try { onDone(await post(`/fees/receipt/${encodeURIComponent(payment.receipt_no)}/reverse`, { reason: reason.trim() })); }
+    catch (err) { setError(err); } finally { setBusy(false); }
+  }
+  return (
+    <form className="fin-pay-panel" onSubmit={submit} noValidate>
+      <h3 style={{ marginBottom: 8 }}>Reverse receipt <span className="mono">{payment.receipt_no}</span> ({pkr(payment.amount)})</h3>
+      <p className="muted" style={{ marginBottom: 12 }}>The amount goes back onto this challan's balance. The receipt is kept in the reversal record and the audit log with your reason.</p>
+      {error && <div style={{ marginBottom: 12 }}><ErrorBox error={error} /></div>}
+      <Field label="Reason" htmlFor={rid} required help="For example: cheque bounced, wrong amount typed, posted to the wrong student">
+        <textarea id={rid} rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} required />
+      </Field>
+      <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <button type="button" className="btn btn-ghost" onClick={onCancel}>Keep payment</button>
+        <button type="submit" className="btn btn-danger" disabled={busy || reason.trim().length < 5}>{busy ? 'Reversing…' : 'Reverse payment'}</button>
+      </div>
+    </form>
+  );
+}
+
 function InvoiceDetail({ id, canCollect, onChanged, onClose, print }) {
+  const { user } = useAuth();
+  const [reversing, setReversing] = useState(null);
   const { data: loaded, loading, error, reload } = useApi(`/fees/invoices/${id}`);
   const [data, setData] = useState(null);
   const [paying, setPaying] = useState(false);
@@ -158,7 +190,7 @@ function InvoiceDetail({ id, canCollect, onChanged, onClose, print }) {
           <h3 style={{ margin: '18px 0 8px' }}>Payments</h3>
           <div className="table-wrap" style={{ border: '1px solid var(--border)', borderRadius: 14 }}>
             <table className="table compact">
-              <thead><tr><th>Receipt</th><th>Date</th><th>Method</th><th>Received by</th><th className="num">Amount</th><th><span className="sr-only">Print</span></th></tr></thead>
+              <thead><tr><th>Receipt</th><th>Date</th><th>Method</th><th>Received by</th><th className="num">Amount</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {data.payments.map((p) => (
                   <tr key={p.receipt_no}>
@@ -167,7 +199,39 @@ function InvoiceDetail({ id, canCollect, onChanged, onClose, print }) {
                     <td>{p.method}{p.reference ? <div className="cell-sub">{p.reference}</div> : null}</td>
                     <td>{p.received_by || '—'}</td>
                     <td className="num">{pkr(p.amount)}</td>
-                    <td className="actions"><button type="button" className="btn btn-ghost btn-sm" onClick={() => printReceipt(p.receipt_no)} aria-label={`Print receipt ${p.receipt_no}`}><Icon name="printer" /> Receipt</button></td>
+                    <td className="actions">
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => printReceipt(p.receipt_no)} aria-label={`Print receipt ${p.receipt_no}`}><Icon name="printer" /> Receipt</button>
+                      {user?.role === 'admin' && ['Paid', 'Partial'].includes(inv.status) && (
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReversing(p)} aria-label={`Reverse receipt ${p.receipt_no}`}><Icon name="x" /> Reverse</button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {reversing && (
+        <ReverseForm
+          payment={reversing}
+          onCancel={() => setReversing(null)}
+          onDone={(out) => { toast(`Receipt ${out.receipt_no} reversed.`); setReversing(null); setLastReceipt(null); reload(); onChanged(); }}
+        />
+      )}
+
+      {data.reversals?.length > 0 && (
+        <>
+          <h3 style={{ margin: '18px 0 8px' }}>Reversed payments</h3>
+          <div className="table-wrap" style={{ border: '1px solid var(--border)', borderRadius: 14 }}>
+            <table className="table compact">
+              <thead><tr><th>Receipt</th><th>Paid on</th><th>Reversed</th><th>By</th><th>Reason</th><th className="num">Amount</th></tr></thead>
+              <tbody>
+                {data.reversals.map((r) => (
+                  <tr key={r.receipt_no}>
+                    <td className="mono">{r.receipt_no}</td><td className="nowrap">{date(r.paid_on)}</td><td className="nowrap">{date(r.reversed_at)}</td>
+                    <td>{r.reversed_by || '—'}</td><td>{r.reason}</td><td className="num">{pkr(r.amount)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -183,7 +247,7 @@ function InvoiceDetail({ id, canCollect, onChanged, onClose, print }) {
           invoice={inv}
           onCancel={() => setPaying(false)}
           onPaid={(out) => {
-            setData({ invoice: out.invoice, items: out.items, payments: out.payments, school: out.school });
+            setData({ invoice: out.invoice, items: out.items, payments: out.payments, reversals: out.reversals, school: out.school });
             setLastReceipt({ receipt_no: out.receipt_no, amount: out.amount, fine_applied: out.fine_applied });
             setPaying(false);
             toast(`Received ${pkr(out.amount)} · ${out.receipt_no}`);

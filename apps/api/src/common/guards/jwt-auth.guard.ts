@@ -24,7 +24,7 @@ export class JwtAuthGuard implements CanActivate {
     const token = header.startsWith('Bearer ') ? header.slice(7) : null;
     if (!token) throw unauthorized('Please sign in.');
 
-    let payload: { sub: number };
+    let payload: { sub: number; tv?: number };
     try {
       payload = this.jwt.verify(token);
     } catch {
@@ -37,10 +37,12 @@ export class JwtAuthGuard implements CanActivate {
       payload.sub,
     );
     if (!user || !user.active) throw unauthorized('This account is disabled.');
+    // Tokens issued before the last password change, reset or "sign out everywhere" are no longer valid.
+    if (Number(payload.tv ?? 0) !== Number(user.token_version ?? 0)) throw unauthorized('Your session has ended. Please sign in again.');
     if (user.role !== 'superadmin' && user.school_status !== 'Approved') {
       throw unauthorized('Your institution does not have access right now. Please contact the platform administrator.');
     }
-    const { password_hash: _hash, school_status: _status, ...safe } = user;
+    const { password_hash: _hash, school_status: _status, token_version: _tv, ...safe } = user;
     req.user = safe as AuthUser;
     return true;
   }

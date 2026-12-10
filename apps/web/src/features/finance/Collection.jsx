@@ -109,6 +109,24 @@ export default function Collection() {
               />
             ) : <Empty icon="cash" title="No fee received in this period" />}
           </Card>
+
+          {data.reversals?.length > 0 && (
+            <Card title="Reversed payments" flush sub="Receipts reversed in this period. They are no longer counted above; check the cash against them.">
+              <div className="table-wrap">
+                <table className="table compact">
+                  <thead><tr><th>Receipt</th><th>Challan</th><th>Student</th><th>Paid on</th><th>Reversed by</th><th>Reason</th><th className="num">Amount</th></tr></thead>
+                  <tbody>
+                    {data.reversals.map((r) => (
+                      <tr key={r.receipt_no}>
+                        <td className="mono">{r.receipt_no}</td><td className="mono">{r.challan_no || '—'}</td><td>{r.student || '—'}</td>
+                        <td className="nowrap">{r.paid_on}</td><td>{r.reversed_by || '—'}</td><td>{r.reason}</td><td className="num">{pkr(r.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
         </div>
       )}
       {portal}

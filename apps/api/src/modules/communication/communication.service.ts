@@ -143,6 +143,7 @@ export class CommunicationService {
     if (!['Approved', 'Rejected'].includes(status)) throw bad('Choose Approve or Reject.');
     const lr = await this.db.get('SELECT * FROM leave_requests WHERE id = ? AND school_id = ?', id, sid);
     if (!lr) throw notFound();
+    if (lr.status !== 'Pending') throw bad(`This request was already ${lr.status.toLowerCase()}.`);
     await this.db.tx(async () => {
       const note = String(remarks || '').trim().slice(0, 500) || null;
       await this.db.run('UPDATE leave_requests SET status = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, review_remarks = ? WHERE id = ? AND school_id = ?', status, user.id, note, id, sid);
@@ -152,6 +153,16 @@ export class CommunicationService {
           if (d.getDay() === 0) continue;
           await this.db.run(`INSERT INTO student_attendance (school_id, student_id, section_id, date, status, remarks, marked_by) VALUES (?, ?, ?, ?, 'L', 'Approved leave', ?)
             ON CONFLICT(student_id, date) DO UPDATE SET status = 'L', remarks = 'Approved leave'`, sid, lr.student_id, sec, today(d), user.id);
+        }
+      }
+      if (status === 'Approved' && lr.applicant_type === 'Staff') {
+        const staffId = (await this.db.get('SELECT staff_id FROM users WHERE id = ? AND school_id = ?', lr.user_id, sid))?.staff_id;
+        if (staffId) {
+          for (let d = new Date(`${lr.from_date}T00:00:00`); d <= new Date(`${lr.to_date}T00:00:00`); d.setDate(d.getDate() + 1)) {
+            if (d.getDay() === 0) continue;
+            await this.db.run(`INSERT INTO staff_attendance (school_id, staff_id, date, status) VALUES (?, ?, ?, 'L')
+              ON CONFLICT(staff_id, date) DO UPDATE SET status = 'L'`, sid, staffId, today(d));
+          }
         }
       }
       await this.db.audit(user, `leave-${String(status).toLowerCase()}`, 'leave_requests', id);

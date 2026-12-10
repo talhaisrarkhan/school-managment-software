@@ -37,9 +37,10 @@ async function login(username, password) {
 
 // Every route of the API, as [method, path]. Public ones are listed separately.
 const PUBLIC = new Set(['GET /api/health', 'GET /api/public/school', 'GET /api/public/marketplace', 'GET /api/public/marketplace/x',
-  'POST /api/public/marketplace/1/contact', 'POST /api/public/schools/register', 'POST /api/auth/login']);
+  'POST /api/public/marketplace/1/contact', 'POST /api/public/schools/register', 'POST /api/auth/login', 'GET /api/health/ready',
+  'GET /api/docs', 'GET /api/docs/openapi.yaml']);
 const ROUTES = [
-  'GET /api/auth/me', 'POST /api/auth/change-password', 'GET /api/meta', 'GET /api/options/classes', 'GET /api/r/classes', 'GET /api/r/classes/1',
+  'GET /api/auth/me', 'POST /api/auth/change-password', 'POST /api/auth/logout-all', 'POST /api/fees/receipt/R-1/reverse', 'GET /api/meta', 'GET /api/options/classes', 'GET /api/r/classes', 'GET /api/r/classes/1',
   'POST /api/r/classes', 'PUT /api/r/classes/1', 'DELETE /api/r/classes/1', 'GET /api/settings', 'PUT /api/settings', 'POST /api/users/1/reset-password',
   'POST /api/users/generate', 'GET /api/admin/backup', 'GET /api/attendance/sheet', 'POST /api/attendance/sheet', 'GET /api/attendance/report',
   'GET /api/attendance/staff', 'POST /api/attendance/staff', 'GET /api/sms/preview', 'POST /api/sms/send', 'GET /api/notices/feed', 'GET /api/leaves/mine',
@@ -102,7 +103,47 @@ describe('authentication', () => {
   test('public routes are the only ones reachable anonymously', async () => {
     assert.equal((await call('GET', '/api/health')).status, 200);
     assert.equal((await call('GET', '/api/public/marketplace')).status, 200);
-    assert.ok(PUBLIC.size === 7);
+    assert.equal((await call('GET', '/api/health/ready')).status, 200);
+    assert.equal((await call('GET', '/api/docs/openapi.yaml')).status, 200);
+    // A new public route must be added here on purpose (and reviewed): this count catches accidental ones.
+    assert.equal(PUBLIC.size, 10);
+  });
+});
+
+describe('API specification', () => {
+  // Reads paths and operations from the served OpenAPI file (simple line scan: the file is generated with a fixed layout).
+  function specOperations(text) {
+    const ops = [];
+    let pathNow = null;
+    let op = null;
+    for (const line of text.split('\n')) {
+      let m = line.match(/^  (\/\S*):$/);
+      if (m) { pathNow = m[1]; continue; }
+      m = line.match(/^    (get|post|put|delete|patch):$/);
+      if (m && pathNow) { op = { method: m[1].toUpperCase(), path: pathNow, public: false, roles: false }; ops.push(op); continue; }
+      if (op && /^      security: \[\]$/.test(line)) op.public = true;
+      if (op && /^      x-roles: /.test(line)) op.roles = true;
+    }
+    return ops;
+  }
+  const matches = (op, route) => {
+    const [m, p] = route.split(' ');
+    const re = new RegExp(`^/api${op.path.replace(/\{[^}]+\}/g, '[^/]+')}$`);
+    return m === op.method && re.test(p);
+  };
+
+  test('documents every route, and only real routes, with roles or as public', async () => {
+    const res = await call('GET', '/api/docs/openapi.yaml');
+    assert.equal(res.status, 200);
+    const ops = specOperations(res.body);
+    const all = [...ROUTES, ...PUBLIC];
+    assert.deepEqual(all.filter((r) => !ops.some((o) => matches(o, r))), [], 'routes missing from openapi.yaml');
+    assert.deepEqual(ops.filter((o) => !all.some((r) => matches(o, r))).map((o) => `${o.method} ${o.path}`), [], 'documented operations the tests do not know');
+    for (const o of ops) {
+      const isPublic = [...PUBLIC].some((r) => matches(o, r));
+      assert.equal(o.public, isPublic, `${o.method} ${o.path}: security [] must match being public`);
+      if (!isPublic) assert.ok(o.roles, `${o.method} ${o.path}: x-roles missing`);
+    }
   });
 });
 

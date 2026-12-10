@@ -14,6 +14,9 @@ The system covers Pakistani institutions from Playgroup through Matric and Inter
 - **Platform API:** [docs/api/platform.md](docs/api/platform.md) · **Features:** [docs/features/marketplace-and-superadmin.md](docs/features/marketplace-and-superadmin.md) · **Operations:** [docs/runbooks/operations.md](docs/runbooks/operations.md)
 - **Market survey:** [docs/01-Market-Survey.md](docs/01-Market-Survey.md)
 - **Blueprint:** [docs/02-Blueprint.md](docs/02-Blueprint.md)
+- **Full documentation (phases 0–7: charter, requirements, design, testing, deployment, maintenance):** [docs/README.md](docs/README.md)
+- **API contract:** [OpenAPI 3.1](apps/api/src/docs/openapi.yaml), also served at `/api/docs/openapi.yaml`
+- **Changes:** [CHANGELOG.md](CHANGELOG.md) · **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## What's inside
 
@@ -24,7 +27,7 @@ The system covers Pakistani institutions from Playgroup through Matric and Inter
 | Academics | Sessions, classes, sections, subjects, teacher allocation, timetable, homework diary |
 | Attendance | Daily marking with SMS to parents, monthly register, staff attendance |
 | Exams | Exams, date sheet, marks entry, results with positions, DMC result cards. Grading: IBCC 2026 (40% pass), legacy BISE (33%), HEC GPA for BS — all editable |
-| Fees | Fee heads and structures, monthly challans with arrears, concessions, capped late fine, 3-part bank challan with Kuickpay/1Bill number, receipts, defaulters with SMS reminders, collection reports |
+| Fees | Fee heads and structures, monthly challans with arrears, concessions, capped late fine and library fines, 3-part bank challan with Kuickpay/1Bill number, retry-safe payments, receipts, admin-only payment reversal, defaulters with SMS reminders, collection reports |
 | Accounts & HR | Expenses, other income, inventory, staff, leave approvals, payroll with EOBI and income-tax slabs, payslips |
 | Library / Transport / Hostel | Catalogue, issue/return and fines; routes and vehicles; hostels, rooms and residents |
 | Communication | Notice board, events & holidays, SMS alerts (simulated and logged until a gateway is connected) |
@@ -59,8 +62,9 @@ How the API is organised (`apps/api/src`):
 Security defaults:
 - helmet headers and a CORS allowlist;
 - a global rate limit of 300/min (10/min on login), with a 10-minute lock after repeated failed sign-ins;
-- a 2 MB body limit, bcrypt passwords and HS256 tokens;
-- role checks on every route.
+- a 2 MB body limit, bcrypt passwords (8+ characters with a letter and a digit) and HS256 tokens with a version number, so a password change or reset, deactivation, role change or *Sign out everywhere* ends sessions at once;
+- role checks on every route;
+- `/api/health` (liveness), `/api/health/ready` (database) and an `X-Request-Id` on every response.
 
 How the web app is organised (`apps/web/src`):
 
@@ -118,10 +122,10 @@ The older Capacitor projects in `legacy/web` (previous Vite client) are kept for
 ## Tests
 
 ```bash
-npm test     # API end-to-end tests
+npm test     # API end-to-end tests, then the web tests
 ```
 
-The tests run against throwaway databases. There are five suites, 64 tests in all:
+The tests run against throwaway databases. The API has seven suites, 93 tests in all, and the web app 13 tests. CI repeats the API suites on PostgreSQL 17. Requirement IDs in test names (for example `FEE-013`) link to the [SRS](docs/01-requirements/SRS.md) and the [traceability matrix](docs/05-testing/test-cases-and-traceability.md).
 
 - `platform`:
   - signup and approval;
@@ -143,6 +147,9 @@ The tests run against throwaway databases. There are five suites, 64 tests in al
   - login lockout.
 - `directory`: Abbottabad listings are imported once, public and unclaimed (no logins, no inquiry form); picture addresses are validated; deleted listings stay deleted; claiming gives the school its login and inbox.
 - `cloud-backup`: the data archive round-trips, and unsafe or foreign archives are refused.
+- `flows` (release 2.2): password policy and session revocation, section capacity, marks subjects, attendance SMS, retry-safe and concurrent payments, payment reversal, library fines on challans, staff leave, audit detail, readiness, request ids.
+- `postgres`: the database driver on real PostgreSQL (placeholders, transactions, types, TLS, legacy import).
+- `security` also checks that the OpenAPI file lists every route.
 
 ## Configuration (environment variables)
 
@@ -158,7 +165,7 @@ API (`apps/api/.env`, see `.env.example`):
 | `DATABASE_POOL_SIZE` | `10` | Connections the API keeps open to PostgreSQL |
 | `DATA_DIR` | `apps/api/data` | Embedded database (without `DATABASE_URL`) and the secret key |
 | `JWT_SECRET` | generated in `DATA_DIR/.jwt-secret` | Token signing key. Set it explicitly in hosted deployments |
-| `TRUST_PROXY` | `loopback` | Proxies whose `X-Forwarded-For` is trusted (used for rate limits). Use `2` behind Vercel → Railway |
+| `TRUST_PROXY` | `loopback` | Proxies whose `X-Forwarded-For` is trusted (used for rate limits and the audit IP). Use `2` behind Vercel → Render |
 | `BLOB_READ_WRITE_TOKEN` / `CLOUD_BACKUP_PATH` | off / `ilmora/data.bin` | Where the one-time move from SQLite finds the last cloud copy of the old data. Not needed afterwards |
 | `LEGACY_SQLITE_PATH` / `LEGACY_IMPORT` | `DATA_DIR/ilmora.db` / on | Old SQLite file to import into an empty PostgreSQL database; `off` skips it |
 | `DIRECTORY_SEED` | — | Directory files to import as unclaimed marketplace listings, e.g. `abbottabad` (see docs/features/marketplace-and-superadmin.md) |
@@ -179,12 +186,12 @@ apps/flutter/   desktop & Android app (the website in its own window)
 scripts/run.mjs runs both apps together
 legacy/         previous Express + Vite version, including the Capacitor iOS/Android projects
 brand/          logo, app icon and PNG exports
-docs/           architecture, API, features, runbooks, market survey and blueprint
+docs/           phase 0–7 documentation (see docs/README.md), runbooks, market survey and blueprint
 ```
 
 ## Security notes
 
-- Passwords are stored as bcrypt hashes. Sign-in uses signed tokens, and repeated wrong passwords lock that username for 10 minutes.
+- Passwords are stored as bcrypt hashes and need 8+ characters with a letter and a digit. Sign-in uses signed tokens that end when the password changes, the user is deactivated or their role changes; repeated wrong passwords lock that username for 10 minutes.
 - Every role only sees its own data, and the server enforces this:
   - teachers see their own classes,
   - parents see their own children,
@@ -194,5 +201,7 @@ docs/           architecture, API, features, runbooks, market survey and bluepri
   - another school's records answer 404;
   - suspending a school cuts its sessions at once.
 - Public marketplace endpoints return approved schools only, with public fields only. They are rate-limited.
-- Every change is written to the audit log.
+- Every change is written to the audit log, with old and new values and the client IP.
+- Payments are never edited: an admin reverses them with a reason, and the reversal is logged.
+- Threat model and privacy design: [docs/03-design/security.md](docs/03-design/security.md).
 - There are no default passwords. Keep `apps/api/data/.jwt-secret` and backups private (both are git-ignored).

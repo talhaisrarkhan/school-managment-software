@@ -36,7 +36,10 @@ export class ExamsService {
     await this.access.assertSectionAccess(user, sectionId);
     const rows = await this.db.all(`SELECT sub.id, sub.name, sub.code, a.teacher_id FROM allocations a JOIN subjects sub ON sub.id = a.subject_id
       WHERE a.section_id = ? AND a.school_id = ? ORDER BY sub.name`, sectionId, sid);
-    return { rows: rows.filter((r) => this.canEnterMarks(user, sectionId, r.id, sid)) };
+    // canEnterMarks is async: filtering on its promise kept every subject, so a teacher was offered subjects
+    // they do not teach (and then refused on save). Await each check.
+    const allowed = await Promise.all(rows.map((r) => this.canEnterMarks(user, sectionId, r.id, sid)));
+    return { rows: rows.filter((_, i) => allowed[i]) };
   }
 
   async markSheet(user: AuthUser, q: Record<string, string | undefined>) {

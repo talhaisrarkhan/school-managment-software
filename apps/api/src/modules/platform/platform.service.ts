@@ -3,7 +3,7 @@ import { DatabaseService, type Row } from '../../database/database.service.js';
 import { AccessService } from '../access/access.service.js';
 import { conflict, bad, notFound } from '../../common/errors.js';
 import type { AuthUser } from '../../common/roles.js';
-import { hashPassword, randomPassword } from '../../common/utils/passwords.js';
+import { hashPassword, passwordProblem, randomPassword } from '../../common/utils/passwords.js';
 import { lastMonths, today } from '../../common/utils/dates.js';
 import type {
   ContactSchoolDto,
@@ -71,6 +71,7 @@ const DEFAULT_FEE_HEADS: [string, 'Monthly' | 'Annual' | 'One-time', number, str
   ['Transport Fee', 'Monthly', 0, 'Monthly school transport fare'],
   ['Hostel Fee', 'Monthly', 0, 'Monthly hostel accommodation fee'],
   ['Late Payment Fine', 'One-time', 0, 'Fine applied after due date'],
+  ['Library Fine', 'One-time', 0, 'Late-return and lost-book fines from the library, billed on the next challan'],
 ];
 
 const UPDATABLE_FIELDS = [
@@ -123,7 +124,7 @@ export class PlatformService implements OnModuleInit {
     if (hasSuper) return;
     const username = process.env.BOOTSTRAP_SUPERADMIN_USERNAME?.trim();
     const password = process.env.BOOTSTRAP_SUPERADMIN_PASSWORD;
-    if (username && password && password.length >= 6) {
+    if (username && password && !passwordProblem(password)) {
       if (!await this.db.get('SELECT 1 FROM users WHERE username = ?', username)) {
         await this.db.insert('users', {
           username,
@@ -551,7 +552,8 @@ export class PlatformService implements OnModuleInit {
 
       if (dto.admin_username) {
         rawPw = dto.password?.trim() ? dto.password : randomPassword();
-        if (rawPw.length < 6) throw bad('Admin password must be at least 6 characters.', { password: 'At least 6 characters' });
+        const problem = dto.password?.trim() ? passwordProblem(rawPw, dto.admin_username) : null;
+        if (problem) throw bad(problem, { password: problem });
         if (status === 'Pending') pendingHash = hashPassword(rawPw);
       }
 
@@ -804,7 +806,7 @@ export class PlatformService implements OnModuleInit {
 
     let passwordHash = school.pending_password_hash as string | null;
     let generated: { username: string; password: string } | null = null;
-    if (explicitPassword && explicitPassword.length >= 6) {
+    if (explicitPassword && !passwordProblem(explicitPassword)) {
       passwordHash = hashPassword(explicitPassword);
       generated = { username: school.admin_username, password: explicitPassword };
     } else if (!passwordHash) {

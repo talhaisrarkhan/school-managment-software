@@ -46,6 +46,7 @@ export class StudentsService {
       if (s.section_id && !await get('SELECT 1 FROM sections WHERE id = ? AND school_id = ?', s.section_id, schoolId)) {
         throw bad('Selected section does not belong to your institution.');
       }
+      if (s.section_id) await this.access.assertSectionHasRoom(s.section_id, schoolId);
       if (s.route_id && !await get('SELECT 1 FROM routes WHERE id = ? AND school_id = ?', s.route_id, schoolId)) {
         throw bad('Selected route does not belong to your institution.');
       }
@@ -128,7 +129,7 @@ export class StudentsService {
     const target = int(to_section_id);
     if (!ids.length) throw bad('Select at least one student.');
     if (!target && !['Graduated', 'Left'].includes(status)) throw bad('Choose the class / section to promote to.');
-    if (target && !await this.db.get('SELECT 1 FROM sections WHERE id = ? AND school_id = ?', target, schoolId)) throw notFound('Section not found.');
+    if (target) await this.access.assertSectionHasRoom(target, schoolId, ids.length, ids as number[]);
     const changed = await this.db.tx(async () => {
       let c = 0;
       for (const id of ids) {

@@ -2,6 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logge
 import { ThrottlerException } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { AppException } from '../errors.js';
+import { currentRequestId } from '../request-context.js';
 
 /**
  * Turns every error into `{ error, details? }` with a friendly message.
@@ -46,7 +47,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         return send(HttpStatus.BAD_REQUEST, 'One of the values is not valid.');
     }
 
-    this.logger.error(err?.stack || err);
+    this.logger.error(`[${currentRequestId() ?? '-'}] ${err?.stack || err}`);
     return send(HttpStatus.INTERNAL_SERVER_ERROR, 'Something went wrong on the server. Please try again.');
   }
 }

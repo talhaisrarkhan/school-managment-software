@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
+import { requestContextMiddleware } from './common/request-context.js';
 import { schemaValidationPipe } from './common/validation.js';
 import { appConfig } from './config/app.config.js';
 
@@ -18,12 +19,14 @@ export async function createApp(options: { logger?: false | Logger } = {}) {
   app.disable('x-powered-by');
   // Trust X-Forwarded-For only from known proxies (TRUST_PROXY), so per-IP limits see the real client.
   app.set('trust proxy', cfg.trustProxy);
+  app.use(requestContextMiddleware);
   app.useBodyParser('json', { limit: '2mb' });
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
   app.enableCors({
     origin: [...cfg.corsOrigins, ...NATIVE_ORIGINS],
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    allowedHeaders: ['Authorization', 'Content-Type', 'Accept'],
+    allowedHeaders: ['Authorization', 'Content-Type', 'Accept', 'Idempotency-Key', 'X-Request-Id'],
+    exposedHeaders: ['X-Request-Id'],
     maxAge: 600,
   });
   app.setGlobalPrefix('api');

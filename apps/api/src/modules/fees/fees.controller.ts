@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
@@ -12,6 +12,8 @@ const paymentSchema = z.object({
   paid_on: z.string().max(10).optional(),
   waive_fine: z.unknown().optional().transform((v) => !!v),
 });
+
+const reverseSchema = z.object({ reason: z.string({ error: 'Write why this payment is being reversed.' }).max(500) });
 
 @Controller('fees')
 export class FeesController {
@@ -44,8 +46,13 @@ export class FeesController {
   @Post('invoices/:id/pay')
   @Roles(CASHIERS)
   @HttpCode(200)
-  async pay(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body({ schema: paymentSchema }) body: z.infer<typeof paymentSchema>) {
-    const out = await this.fees.recordPayment(id, body, user);
+  async pay(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseIntPipe) id: number,
+    @Body({ schema: paymentSchema }) body: z.infer<typeof paymentSchema>,
+    @Headers('idempotency-key') idempotencyKey?: string,
+  ) {
+    const out = await this.fees.recordPayment(id, body, user, idempotencyKey);
     return { ...out, ...await this.fees.invoiceDetail(user, id) };
   }
 
@@ -54,6 +61,14 @@ export class FeesController {
   @HttpCode(200)
   async cancel(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
     return await this.fees.cancelInvoice(user, id);
+  }
+
+  /** Admin only: undo a payment that was recorded by mistake. The reason is kept with the original receipt. */
+  @Post('receipt/:receiptNo/reverse')
+  @Roles('admin')
+  @HttpCode(200)
+  async reverse(@CurrentUser() user: AuthUser, @Param('receiptNo') receiptNo: string, @Body({ schema: reverseSchema }) body: z.infer<typeof reverseSchema>) {
+    return await this.fees.reversePayment(user, receiptNo, body.reason);
   }
 
   @Get('receipt/:receiptNo')

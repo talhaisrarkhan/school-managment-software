@@ -250,11 +250,11 @@ export default function SchoolSignup() {
                     <Field label="Desired Admin Username" required error={errors.admin_username} help="Lowercase letters, numbers, dots or underscores">
                       <input value={form.admin_username} onChange={set('admin_username')} placeholder="e.g. crescent_admin" autoCapitalize="off" required />
                     </Field>
-                    <Field label="Password" required error={errors.password} help="Minimum 6 characters">
-                      <input type="password" value={form.password} onChange={set('password')} minLength={6} required />
+                    <Field label="Password" required error={errors.password} help="At least 8 characters, with a letter and a number">
+                      <input type="password" value={form.password} onChange={set('password')} minLength={8} required />
                     </Field>
                     <Field label="Confirm Password" required error={errors.confirmPassword}>
-                      <input type="password" value={form.confirmPassword} onChange={set('confirmPassword')} minLength={6} required />
+                      <input type="password" value={form.confirmPassword} onChange={set('confirmPassword')} minLength={8} required />
                     </Field>
                   </div>
                 </fieldset>

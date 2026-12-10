@@ -1,0 +1,1882 @@
+openapi: 3.1.0
+info:
+  title: Taleem360 API
+  version: 2.2.0
+  description: |
+      Multi-tenant school management and marketplace API.
+
+      - Every path is served under `/api` (for example `/api/auth/login`).
+      - Send `Authorization: Bearer <token>` on every route except those marked public (`security: []`).
+      - Data is isolated by school: a token carries the user, and the user belongs to one school.
+      - Roles are listed in each operation (`x-roles`). A wrong role gets 403.
+      - Errors come back as `{ "error": "...", "details": {...} }` with a 4xx/5xx status.
+      - Every response carries `X-Request-Id`. Quote it when reporting a problem.
+      - Global rate limit: 300 requests a minute per client; tighter limits are shown as `x-rate-limit`.
+servers:
+  - url: /api
+    description: Same origin as the web app (proxied)
+  - url: http://localhost:4000/api
+    description: Local API
+security:
+  - bearer: []
+tags:
+  - name: Health
+  - name: Marketplace
+  - name: Auth
+  - name: Dashboard
+  - name: Reports
+  - name: Admin
+  - name: Resources
+  - name: Students
+  - name: Attendance
+  - name: Exams
+  - name: Fees
+  - name: Library
+  - name: Payroll
+  - name: Communication
+  - name: Portal
+  - name: Platform
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: "Liveness: the process is up"
+      operationId: get_health
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+  /health/ready:
+    get:
+      tags: [Health]
+      summary: "Readiness: the database answers. 503 when it does not"
+      operationId: get_health_ready
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "503": { $ref: "#/components/responses/Error" }
+  /docs:
+    get:
+      tags: [Health]
+      summary: "Where to find this specification"
+      operationId: get_docs
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+  /docs/openapi.yaml:
+    get:
+      tags: [Health]
+      summary: "This OpenAPI document"
+      operationId: get_docs_openapi_yaml
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+  /public/school:
+    get:
+      tags: [Health]
+      summary: "Branding of the school this deployment serves (name, logo, colours)"
+      operationId: get_public_school
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+  /public/marketplace:
+    get:
+      tags: [Marketplace]
+      summary: "Search approved schools (city, level, fee range, q, page)"
+      operationId: get_public_marketplace
+      security: []
+      parameters:
+        - name: city
+          in: query
+          schema: { type: string }
+        - name: level
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+  /public/marketplace/{slugOrId}:
+    parameters:
+      - name: slugOrId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Marketplace]
+      summary: "One school's public profile"
+      operationId: get_public_marketplace__slugOrId_
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "404": { $ref: "#/components/responses/Error" }
+  /public/marketplace/{id}/contact:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Marketplace]
+      summary: "Send an admission enquiry to a school"
+      operationId: post_public_marketplace__id__contact
+      security: []
+      x-rate-limit: 15/min
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactSchool" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /public/schools/register:
+    post:
+      tags: [Marketplace]
+      summary: "A school applies to join (status Pending until a superadmin approves)"
+      operationId: post_public_schools_register
+      security: []
+      x-rate-limit: 8/min
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterSchool" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: "Sign in. Returns a JWT and the user. Locks the account for a while after repeated failures"
+      operationId: post_auth_login
+      security: []
+      x-rate-limit: 10/min
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Login" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoginResult" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: "The signed-in user, school and branding"
+      operationId: get_auth_me
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /auth/change-password:
+    post:
+      tags: [Auth]
+      summary: "Change own password. Ends every other session and returns a fresh token"
+      operationId: post_auth_change_password
+      x-roles: "any signed-in user"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePassword" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenResult" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /auth/logout-all:
+    post:
+      tags: [Auth]
+      summary: "Sign out on every device (bumps the token version)"
+      operationId: post_auth_logout_all
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /dashboard:
+    get:
+      tags: [Dashboard]
+      summary: "Role-specific dashboard figures"
+      operationId: get_dashboard
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /reports/overview:
+    get:
+      tags: [Reports]
+      summary: "School-wide report (enrolment, fee, attendance, expense)"
+      operationId: get_reports_overview
+      x-roles: [admin, principal, accountant]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /settings:
+    get:
+      tags: [Admin]
+      summary: "School settings"
+      operationId: get_settings
+      x-roles: [admin, principal, accountant]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    put:
+      tags: [Admin]
+      summary: "Update school settings (known keys only)"
+      operationId: put_settings
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Settings" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /users/{id}/reset-password:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Admin]
+      summary: "Reset a user's password (random when none is given). Ends their sessions"
+      operationId: post_users__id__reset_password
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResetPassword" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /users/generate:
+    post:
+      tags: [Admin]
+      summary: "Create missing logins for students, parents or staff"
+      operationId: post_users_generate
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GenerateLogins" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /admin/backup:
+    get:
+      tags: [Admin]
+      summary: "Download a JSON backup of all data"
+      operationId: get_admin_backup
+      x-roles: [superadmin]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /meta:
+    get:
+      tags: [Resources]
+      summary: "Field definitions and permissions for every resource the user can see"
+      operationId: get_meta
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /options/{res}:
+    parameters:
+      - name: res
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [academic_sessions, classes, sections, subjects, allocations, timetable, staff, parents, students, users, fee_heads, fee_structures, expenses, income, books, book_issues, vehicles, routes, hostels, hostel_rooms, enquiries, visitors, complaints, notices, events, exams, exam_schedule, homework, leave_requests, sms_log, inventory_items, grading_scales, certificates, audit_log]
+    get:
+      tags: [Resources]
+      summary: "id/label pairs for drop-downs"
+      operationId: get_options__res_
+      x-roles: "any signed-in user"
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /r/{res}:
+    parameters:
+      - name: res
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [academic_sessions, classes, sections, subjects, allocations, timetable, staff, parents, students, users, fee_heads, fee_structures, expenses, income, books, book_issues, vehicles, routes, hostels, hostel_rooms, enquiries, visitors, complaints, notices, events, exams, exam_schedule, homework, leave_requests, sms_log, inventory_items, grading_scales, certificates, audit_log]
+    get:
+      tags: [Resources]
+      summary: "List rows (search q, page, sort, filters f_<field>). Row scope applies (teacher sees own sections, parent own children)"
+      operationId: get_r__res_
+      x-roles: "any signed-in user"
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: string }
+        - name: sort
+          in: query
+          schema: { type: string }
+        - name: dir
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Resources]
+      summary: "Create a row (write roles of the resource)"
+      operationId: post_r__res_
+      x-roles: "any signed-in user"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Row" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /r/{res}/{id}:
+    parameters:
+      - name: res
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [academic_sessions, classes, sections, subjects, allocations, timetable, staff, parents, students, users, fee_heads, fee_structures, expenses, income, books, book_issues, vehicles, routes, hostels, hostel_rooms, enquiries, visitors, complaints, notices, events, exams, exam_schedule, homework, leave_requests, sms_log, inventory_items, grading_scales, certificates, audit_log]
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Resources]
+      summary: "One row"
+      operationId: get_r__res___id_
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      tags: [Resources]
+      summary: "Update a row. Audited with old and new values"
+      operationId: put_r__res___id_
+      x-roles: "any signed-in user"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Row" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [Resources]
+      summary: "Delete a row. Audited with the row as it was"
+      operationId: delete_r__res___id_
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /admissions:
+    post:
+      tags: [Students]
+      summary: "Admit a student with parent details in one step. Checks section capacity"
+      operationId: post_admissions
+      x-roles: [admin, principal, receptionist]
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /students/cards:
+    get:
+      tags: [Students]
+      summary: "Printable ID cards"
+      operationId: get_students_cards
+      x-roles: [admin, principal, receptionist, teacher]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /students/promote:
+    post:
+      tags: [Students]
+      summary: "Promote or move students to another section. Checks capacity"
+      operationId: post_students_promote
+      x-roles: [admin, principal]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /students/{id}/profile:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Students]
+      summary: "Full student profile (fees, attendance, results, library)"
+      operationId: get_students__id__profile
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /certificates:
+    post:
+      tags: [Students]
+      summary: "Issue a certificate (leaving, character, bonafide)"
+      operationId: post_certificates
+      x-roles: [admin, principal, receptionist]
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /certificates/{id}/print:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Students]
+      summary: "Printable certificate"
+      operationId: get_certificates__id__print
+      x-roles: [admin, principal, receptionist]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /attendance/sheet:
+    get:
+      tags: [Attendance]
+      summary: "Attendance sheet for a section and date (teachers: own sections)"
+      operationId: get_attendance_sheet
+      x-roles: "any signed-in user"
+      parameters:
+        - name: section_id
+          in: query
+          schema: { type: string }
+        - name: date
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Attendance]
+      summary: "Save attendance. Absence SMS goes only to newly absent students"
+      operationId: post_attendance_sheet
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /attendance/report:
+    get:
+      tags: [Attendance]
+      summary: "Monthly attendance report"
+      operationId: get_attendance_report
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /attendance/staff:
+    get:
+      tags: [Attendance]
+      summary: "Staff attendance for a date"
+      operationId: get_attendance_staff
+      x-roles: [admin, principal]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Attendance]
+      summary: "Save staff attendance"
+      operationId: post_attendance_staff
+      x-roles: [admin, principal]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /marks/subjects:
+    get:
+      tags: [Exams]
+      summary: "Subjects the user may enter marks for in a section"
+      operationId: get_marks_subjects
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /marks/sheet:
+    get:
+      tags: [Exams]
+      summary: "Marks sheet for exam, section and subject"
+      operationId: get_marks_sheet
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Exams]
+      summary: "Save marks (locked after the exam is published)"
+      operationId: post_marks_sheet
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /results:
+    get:
+      tags: [Exams]
+      summary: "Results of a section in an exam"
+      operationId: get_results
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /results/card:
+    get:
+      tags: [Exams]
+      summary: "Report card of one student"
+      operationId: get_results_card
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /results/sections:
+    get:
+      tags: [Exams]
+      summary: "Sections with results for an exam"
+      operationId: get_results_sections
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /exams/{id}/publish:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Exams]
+      summary: "Publish an exam so students and parents can see results"
+      operationId: post_exams__id__publish
+      x-roles: [admin, principal]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /fees/generate:
+    post:
+      tags: [Fees]
+      summary: "Generate monthly challans (adds unbilled library fines when the setting is on)"
+      operationId: post_fees_generate
+      x-roles: [admin, accountant]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /fees/generate/preview:
+    get:
+      tags: [Fees]
+      summary: "Preview what generation would create"
+      operationId: get_fees_generate_preview
+      x-roles: [admin, accountant]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /fees/invoices:
+    get:
+      tags: [Fees]
+      summary: "List challans"
+      operationId: get_fees_invoices
+      x-roles: [admin, principal, accountant]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /fees/invoices/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Fees]
+      summary: "Challan detail with items, payments and reversals"
+      operationId: get_fees_invoices__id_
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /fees/invoices/{id}/pay:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Fees]
+      summary: "Record a payment. Send Idempotency-Key so a retry never pays twice"
+      operationId: post_fees_invoices__id__pay
+      x-roles: [admin, accountant]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+          description: "8-100 characters of A-Z a-z 0-9 . _ : -. The same key replays the first answer (replayed: true). The same key on another challan gives 409. Keys are kept 7 days."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Payment" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /fees/invoices/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Fees]
+      summary: "Cancel an unpaid challan (releases its library fines)"
+      operationId: post_fees_invoices__id__cancel
+      x-roles: [admin, accountant]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /fees/receipt/{receiptNo}/reverse:
+    parameters:
+      - name: receiptNo
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Fees]
+      summary: "Reverse a recorded payment with a reason. Kept in the reversal log"
+      operationId: post_fees_receipt__receiptNo__reverse
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Reverse" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /fees/receipt/{receiptNo}:
+    parameters:
+      - name: receiptNo
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Fees]
+      summary: "Printable receipt"
+      operationId: get_fees_receipt__receiptNo_
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /fees/defaulters:
+    get:
+      tags: [Fees]
+      summary: "Students with overdue fee"
+      operationId: get_fees_defaulters
+      x-roles: [admin, principal, accountant, receptionist]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /fees/defaulters/remind:
+    post:
+      tags: [Fees]
+      summary: "SMS reminders to defaulters"
+      operationId: post_fees_defaulters_remind
+      x-roles: [admin, accountant]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /fees/collection:
+    get:
+      tags: [Fees]
+      summary: "Receipts and reversals for a date range"
+      operationId: get_fees_collection
+      x-roles: [admin, principal, accountant]
+      parameters:
+        - name: from
+          in: query
+          schema: { type: string }
+        - name: to
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /fees/summary:
+    get:
+      tags: [Fees]
+      summary: "Fee totals for the month"
+      operationId: get_fees_summary
+      x-roles: [admin, principal, accountant]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /library/issue:
+    post:
+      tags: [Library]
+      summary: "Issue a book (borrower must be Active or On Leave)"
+      operationId: post_library_issue
+      x-roles: [admin, principal, librarian]
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /library/return/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Library]
+      summary: "Return a book; works out the fine"
+      operationId: post_library_return__id_
+      x-roles: [admin, principal, librarian]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /payroll/generate:
+    post:
+      tags: [Payroll]
+      summary: "Generate payslips for a month (EOBI, income tax, unpaid leave)"
+      operationId: post_payroll_generate
+      x-roles: [admin, accountant]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /payroll:
+    get:
+      tags: [Payroll]
+      summary: "Payslips of a month"
+      operationId: get_payroll
+      x-roles: [admin, principal, accountant]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /payroll/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Payroll]
+      summary: "Adjust a payslip before payment"
+      operationId: put_payroll__id_
+      x-roles: [admin, accountant]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /payroll/pay-all:
+    post:
+      tags: [Payroll]
+      summary: "Pay every unpaid payslip of a month"
+      operationId: post_payroll_pay_all
+      x-roles: [admin, accountant]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /payroll/{id}/pay:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Payroll]
+      summary: "Pay one payslip"
+      operationId: post_payroll__id__pay
+      x-roles: [admin, accountant]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /payroll/{id}/slip:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Payroll]
+      summary: "Printable payslip (staff: own only)"
+      operationId: get_payroll__id__slip
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /me/payslips:
+    get:
+      tags: [Payroll]
+      summary: "The signed-in staff member's payslips"
+      operationId: get_me_payslips
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /sms/preview:
+    get:
+      tags: [Communication]
+      summary: "Recipients and cost of an SMS before sending"
+      operationId: get_sms_preview
+      x-roles: [admin, principal, receptionist]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /sms/send:
+    post:
+      tags: [Communication]
+      summary: "Send SMS to a group"
+      operationId: post_sms_send
+      x-roles: [admin, principal, receptionist]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /notices/feed:
+    get:
+      tags: [Communication]
+      summary: "Notices for the user's audience"
+      operationId: get_notices_feed
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /leaves/mine:
+    get:
+      tags: [Communication]
+      summary: "Own leave requests"
+      operationId: get_leaves_mine
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /leaves:
+    post:
+      tags: [Communication]
+      summary: "Apply for leave"
+      operationId: post_leaves
+      x-roles: "any signed-in user"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /leaves/all:
+    get:
+      tags: [Communication]
+      summary: "All leave requests"
+      operationId: get_leaves_all
+      x-roles: [admin, principal]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /leaves/{id}/review:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Communication]
+      summary: "Approve or reject a pending request. Approved staff leave marks attendance L"
+      operationId: post_leaves__id__review
+      x-roles: [admin, principal]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /complaints/mine:
+    get:
+      tags: [Communication]
+      summary: "Own complaints"
+      operationId: get_complaints_mine
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Communication]
+      summary: "Raise a complaint"
+      operationId: post_complaints_mine
+      x-roles: "any signed-in user"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /portal/children:
+    get:
+      tags: [Portal]
+      summary: "A parent's children (a student sees self)"
+      operationId: get_portal_children
+      x-roles: [parent, student]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /portal/{sid}/overview:
+    parameters:
+      - name: sid
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Portal]
+      summary: "Summary of one child"
+      operationId: get_portal__sid__overview
+      x-roles: [parent, student]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /portal/{sid}/attendance:
+    parameters:
+      - name: sid
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Portal]
+      summary: "Attendance of one child"
+      operationId: get_portal__sid__attendance
+      x-roles: [parent, student]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /portal/{sid}/timetable:
+    parameters:
+      - name: sid
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Portal]
+      summary: "Timetable of one child"
+      operationId: get_portal__sid__timetable
+      x-roles: [parent, student]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /portal/{sid}/homework:
+    parameters:
+      - name: sid
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Portal]
+      summary: "Homework of one child"
+      operationId: get_portal__sid__homework
+      x-roles: [parent, student]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /portal/{sid}/results:
+    parameters:
+      - name: sid
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Portal]
+      summary: "Published results of one child"
+      operationId: get_portal__sid__results
+      x-roles: [parent, student]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /portal/{sid}/fees:
+    parameters:
+      - name: sid
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Portal]
+      summary: "Challans and payments of one child"
+      operationId: get_portal__sid__fees
+      x-roles: [parent, student]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /portal/{sid}/library:
+    parameters:
+      - name: sid
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Portal]
+      summary: "Books on loan and fines of one child"
+      operationId: get_portal__sid__library
+      x-roles: [parent, student]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /portal/{sid}/exams:
+    parameters:
+      - name: sid
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Portal]
+      summary: "Exam schedule of one child"
+      operationId: get_portal__sid__exams
+      x-roles: [parent, student]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /me/timetable:
+    get:
+      tags: [Portal]
+      summary: "Own timetable (teacher or student)"
+      operationId: get_me_timetable
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /me/attendance:
+    get:
+      tags: [Portal]
+      summary: "Own attendance (staff)"
+      operationId: get_me_attendance
+      x-roles: "any signed-in user"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /superadmin/dashboard:
+    get:
+      tags: [Platform]
+      summary: "Platform totals"
+      operationId: get_superadmin_dashboard
+      x-roles: [superadmin]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /superadmin/reports:
+    get:
+      tags: [Platform]
+      summary: "Platform reports"
+      operationId: get_superadmin_reports
+      x-roles: [superadmin]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /superadmin/schools:
+    get:
+      tags: [Platform]
+      summary: "All schools"
+      operationId: get_superadmin_schools
+      x-roles: [superadmin]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Platform]
+      summary: "Create a school with its admin login"
+      operationId: post_superadmin_schools
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateSchool" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /superadmin/schools/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Platform]
+      summary: "One school"
+      operationId: get_superadmin_schools__id_
+      x-roles: [superadmin]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      tags: [Platform]
+      summary: "Update a school"
+      operationId: put_superadmin_schools__id_
+      x-roles: [superadmin]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [Platform]
+      summary: "Delete a school"
+      operationId: delete_superadmin_schools__id_
+      x-roles: [superadmin]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /superadmin/schools/{id}/approve:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Platform]
+      summary: "Approve a pending school (seeds default fee heads and creates its admin login)"
+      operationId: post_superadmin_schools__id__approve
+      x-roles: [superadmin]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /superadmin/schools/{id}/reject:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Platform]
+      summary: "Reject a pending school with a reason"
+      operationId: post_superadmin_schools__id__reject
+      x-roles: [superadmin]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /superadmin/inquiries:
+    get:
+      tags: [Platform]
+      summary: "All marketplace enquiries"
+      operationId: get_superadmin_inquiries
+      x-roles: [superadmin]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /superadmin/inquiries/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Platform]
+      summary: "Set an enquiry's status"
+      operationId: put_superadmin_inquiries__id_
+      x-roles: [superadmin]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /school-inquiries:
+    get:
+      tags: [Platform]
+      summary: "Marketplace enquiries sent to this school"
+      operationId: get_school_inquiries
+      x-roles: [admin, principal, receptionist]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /school-inquiries/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Platform]
+      summary: "Set an enquiry's status"
+      operationId: put_school_inquiries__id_
+      x-roles: [admin, principal, receptionist]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token from POST /auth/login. Claims `sub` (user id), `role` and `tv` (token version). A token stops working when the user's password changes, is reset, the user is deactivated, the role changes, or they sign out everywhere.
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, description: A sentence a user can read. }
+        details: { type: object, description: Field errors, when the body failed validation. }
+    Login:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, maxLength: 100 }
+        password: { type: string, maxLength: 200 }
+    LoginResult:
+      type: object
+      properties:
+        token: { type: string }
+        user: { type: object, description: The user without password_hash or token_version. }
+    TokenResult:
+      type: object
+      properties:
+        ok: { type: boolean }
+        token: { type: string, description: Use this token from now on. Older tokens no longer work. }
+    ChangePassword:
+      type: object
+      required: [current, next]
+      properties:
+        current: { type: string }
+        next: { type: string, minLength: 8, maxLength: 200, description: At least 8 characters with a letter and a digit, not containing the username, not the same as the current one. }
+    ResetPassword:
+      type: object
+      properties:
+        password: { type: string, description: Optional. A strong random password is generated when left out. }
+    GenerateLogins:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, enum: [students, parents, staff] }
+    Settings:
+      type: object
+      description: Key/value pairs. Unknown keys are ignored. Includes `library_fines_on_challan` ("1" or "0").
+      additionalProperties: { type: string }
+    Row:
+      type: object
+      description: Fields of the resource as described by GET /meta. Unknown fields are ignored; required, type, option and unique rules are checked.
+      additionalProperties: true
+    Payment:
+      type: object
+      properties:
+        amount: { type: number, description: Defaults to the balance. Cannot exceed it. }
+        method: { type: string, enum: [Cash, Bank Deposit, JazzCash, Easypaisa, 1Bill / Kuickpay, Cheque, Online Transfer] }
+        reference: { type: string, maxLength: 120 }
+        paid_on: { type: string, format: date, description: Not in the future. Defaults to today. }
+        waive_fine: { type: boolean }
+    Reverse:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 5, maxLength: 500 }
+    ContactSchool:
+      type: object
+      required: [sender_name, sender_phone, message]
+      properties:
+        sender_name: { type: string, minLength: 2, maxLength: 120 }
+        sender_phone: { type: string, minLength: 7, maxLength: 40 }
+        sender_email: { type: string, format: email }
+        program_sought: { type: string, maxLength: 120 }
+        message: { type: string, minLength: 5, maxLength: 1200 }
+    RegisterSchool:
+      type: object
+      description: School profile plus the first admin login (password policy applies).
+      additionalProperties: true
+    CreateSchool:
+      type: object
+      description: As RegisterSchool, created directly as Approved.
+      additionalProperties: true

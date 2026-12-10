@@ -4,7 +4,7 @@ import { DatabaseService } from '../../database/database.service.js';
 import { AccessService, STUDENT_SQL } from '../access/access.service.js';
 import { AppException, bad } from '../../common/errors.js';
 import type { AuthUser } from '../../common/roles.js';
-import { checkPassword, hashPassword } from '../../common/utils/passwords.js';
+import { checkPassword, hashPassword, passwordProblem } from '../../common/utils/passwords.js';
 import { LoginAttemptsService } from './login-attempts.service.js';
 import type { ChangePasswordDto, LoginDto } from './auth.schemas.js';
 
@@ -53,8 +53,13 @@ export class AuthService {
     this.attempts.clear(key);
     await this.db.run("UPDATE users SET last_login = local_now_text() WHERE id = ?", user.id);
     await this.db.audit(user, 'login', 'users', user.id);
-    const { password_hash: _hash, ...safe } = user;
-    return { token: this.jwt.sign({ sub: user.id, role: user.role }), user: safe };
+    const { password_hash: _hash, token_version: _tv, ...safe } = user;
+    return { token: this.sign(user), user: safe };
+  }
+
+  /** Access token. `tv` ties it to the user's token_version, so bumping that version ends every session. */
+  private sign(user: { id: number; role: string; token_version?: number | null }) {
+    return this.jwt.sign({ sub: user.id, role: user.role, tv: Number(user.token_version ?? 0) });
   }
 
   async me(user: AuthUser) {
@@ -76,11 +81,28 @@ export class AuthService {
     };
   }
 
+  /**
+   * Changes the password and ends every other session of this user (OWASP ASVS 3.3.3). The caller gets a fresh token
+   * so the device they changed it on stays signed in.
+   */
   async changePassword(user: AuthUser, { current, next }: ChangePasswordDto) {
     const row = await this.db.get('SELECT password_hash FROM users WHERE id = ?', user.id);
     if (!checkPassword(current, row.password_hash)) throw bad('Your current password is incorrect.', { current: 'Incorrect password' });
-    await this.db.run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(next), user.id);
+    const problem = passwordProblem(next, user.username);
+    if (problem) throw bad(problem, { next: problem });
+    if (checkPassword(next, row.password_hash)) throw bad('Choose a password different from the current one.', { next: 'Same as the current password' });
+    const updated = await this.db.get(
+      'UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ? RETURNING id, role, token_version',
+      hashPassword(next), user.id,
+    );
     await this.db.audit(user, 'change-password', 'users', user.id);
+    return { ok: true, token: this.sign(updated) };
+  }
+
+  /** "Sign out everywhere": every token issued so far for this user stops working. */
+  async logoutAll(user: AuthUser) {
+    await this.db.run('UPDATE users SET token_version = token_version + 1 WHERE id = ?', user.id);
+    await this.db.audit(user, 'logout-all', 'users', user.id);
     return { ok: true };
   }
 

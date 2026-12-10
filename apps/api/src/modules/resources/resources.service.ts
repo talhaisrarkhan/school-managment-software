@@ -11,6 +11,20 @@ import type { ResourceDef } from './resource.types.js';
 
 type Query = Record<string, string | undefined>;
 
+/** Columns never copied into the audit log. */
+const SECRET_COLS = new Set(['password_hash', 'token_version', 'school_id']);
+const withoutSecrets = (row: Row) => Object.fromEntries(Object.entries(row).filter(([c]) => !SECRET_COLS.has(c)));
+/** `{ column: [old, new] }` for every column whose value actually changed (the audit trail's old and new values). */
+function changedValues(existing: Row, data: Row) {
+  const out: Record<string, [unknown, unknown]> = {};
+  for (const [c, v] of Object.entries(data)) {
+    if (SECRET_COLS.has(c)) continue;
+    const before = existing[c] ?? null;
+    if (String(before ?? '') !== String(v ?? '')) out[c] = [before, v ?? null];
+  }
+  return out;
+}
+
 const realFields = (def: ResourceDef) => def.fields.filter((fd) => !fd.virtual);
 const canRead = (def: ResourceDef, u: AuthUser) => def.read.includes(u.role);
 const canWrite = (def: ResourceDef, u: AuthUser) => !def.readOnly && def.write.includes(u.role);
@@ -128,9 +142,11 @@ export class ResourcesService {
       const cols = Object.keys(data);
       if (cols.length) await this.db.run(`UPDATE ${def.table} SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ? AND school_id = ?`, ...cols.map((c) => data[c]), id, sid);
       await this.runAfter(def, { ...existing, ...row, id }, user);
-      await this.db.audit(user, 'update', def.key, id, def.key === 'users'
-        ? { fields: cols.filter((c) => c !== 'password_hash'), passwordChanged: cols.includes('password_hash') }
-        : { fields: cols });
+      await this.db.audit(user, 'update', def.key, id, {
+        fields: cols.filter((c) => !SECRET_COLS.has(c)),
+        changes: changedValues(existing, data),
+        ...(def.key === 'users' ? { passwordChanged: cols.includes('password_hash') } : {}),
+      });
     });
     return await this.loadOne(def, user, id);
   }
@@ -147,7 +163,7 @@ export class ResourcesService {
     await def.beforeDelete?.(existing, user);
     await this.db.tx(async () => {
       await this.db.run(`DELETE FROM ${def.table} WHERE id = ? AND school_id = ?`, id, sid);
-      await this.db.audit(user, 'delete', def.key, id);
+      await this.db.audit(user, 'delete', def.key, id, { before: withoutSecrets(existing) });
     });
     return { ok: true };
   }
