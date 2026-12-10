@@ -28,6 +28,8 @@
 | Source, CI, app releases | GitHub, GitHub Actions, GitHub Releases | Free | — |
 | Legacy import (one-off) | Vercel Blob | — | Delete the token after import |
 
+**Vercel projects.** Only the website is built on Vercel: project `ilmora-schools`, whose Root Directory must be `apps/web` (with the repository root it runs the root `build` script, which needs the API's packages and fails with `nest: command not found`). The API runs on Render; `apps/api/vercel.json` turns off Git deployments for any Vercel project pointed at `apps/api`.
+
 ## 3. Configuration (API)
 
 | Variable | Required | Purpose |
